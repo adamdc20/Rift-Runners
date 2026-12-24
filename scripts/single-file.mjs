@@ -12,4 +12,7 @@ const html = read(path.join(D, 'index.html'))
   .replace('</body>', () => `<script type="text/plain" id="licences">${read(path.join(D, 'licences.txt'))}</script>\n<script type="module">${js}</script>\n</body>`);
 if (/(src|href)="\.\//.test(html)) throw new Error('something still points outside the file');
 fs.mkdirSync('dist-single', { recursive: true }); fs.writeFileSync('dist-single/rift-runners.html', html);
+// The same page for a private host that adds its own security rules and wants a short description.
+const about = 'A 3D maths adventure game prototype for ages 8 to 11. The player runs, jumps and glides across floating sky islands and solves number, robot and bridge puzzles to restore a portal. Bright sandstone, teal and amber fantasy style. Best on a phone or tablet held sideways, or with a keyboard.';
+fs.writeFileSync('dist-single/preview.html', html.replace(/\s*<meta http-equiv="Content-Security-Policy"[^>]*>/, '').replace('</title>', () => `</title>\n<meta name="claude:search" content="${about}">`));
 console.log(`dist-single/rift-runners.html ${(html.length / 1024).toFixed(0)} KB`);

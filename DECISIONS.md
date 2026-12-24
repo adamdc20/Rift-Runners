@@ -20,3 +20,4 @@ Newest last. Owner approval needed only where marked.
 | 15 | A shut gateway blocks the way round it, with a shimmer shown only to someone who tries | The puzzle could be skipped by gliding |
 | 16 | After three falls in one place, the game offers easier movement. It never switches it on by itself | Help without taking control away |
 | 17 | `npm run build:single` makes one shareable web page file | The owner can try the game without publishing it |
+| 18 | Private preview page on claude.ai, visible only to the owner | Owner approved it on 24 December 2026, to test on real devices. Sharing it further is the owner's choice |

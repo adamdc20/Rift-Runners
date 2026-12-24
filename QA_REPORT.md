@@ -49,12 +49,12 @@ These are AI reviewers' opinions of a prototype, not a measure of children's lea
 Real iPhone or iPad (speed, heat, battery, sound, thumb comfort, sharpness) · Safari's own engine · an iOS app package · screen readers · children's enjoyment and understanding · teacher review.
 
 ## How to try it on a real iPhone and iPad
-You need the game at a web address the device can open. See `README.md` for using your own computer on the same Wi-Fi, or ask for a private preview.
+You need the game at a web address the device can open: the private preview page, or your own computer on the same Wi-Fi (see `README.md`).
 1. Turn the device sideways. Play one mission without reading any instructions.
 2. Hold the stick with one thumb and use Jump, Choose, Hint and Pause with the other.
 3. During play: lock the screen, turn the device upright and back, take a call or switch app. The game should be paused and in the same place.
 4. Play three missions in a row. Note any stutter, heat or battery drop. Repeat one in Low Power Mode.
-5. With a hosted https preview only: open the game once, turn on Aeroplane Mode, close it and open it again.
+5. Offline play cannot be tried on the private preview page or over Wi-Fi: it needs the game on its own https website. Leave this for later.
 6. Note the device model, iOS version and the step where anything went wrong.
 
 ## Family playtest (about 15 minutes, a parent present)

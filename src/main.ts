@@ -23,7 +23,8 @@ try {
 if (import.meta.env.MODE === 'test' && app) (await import('./testhooks')).install(app);
 
 // Offline support for the web version. A packaged iOS app already has every file on the device.
-if (import.meta.env.PROD && location.protocol === 'https:' && 'serviceWorker' in navigator) {
+// The single-file version carries its own notices and has no worker beside it.
+if (import.meta.env.PROD && location.protocol === 'https:' && 'serviceWorker' in navigator && !document.getElementById('licences')) {
   // Straight away: by now the page's `load` event has usually passed, so waiting for it would mean never.
   navigator.serviceWorker.register('./sw.js').catch(() => { /* online-only is fine */ });
 }
