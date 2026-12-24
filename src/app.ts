@@ -125,7 +125,7 @@ export class App {
   }
   private openMission(): void {
     this.mission = new Mission(this.save, this.commit);
-    this.reward = null; this.endTimer = 0; this.falls = { at: -1, n: 0, asked: false };
+    this.pauseAfter = false; this.reward = null; this.endTimer = 0; this.falls = { at: -1, n: 0, asked: false };
     this.stage.load(this.mission.world); this.stage.settle(this.mission.world);
     if (!this.save.seenIntro) { this.commit({ ...this.save, seenIntro: true }); this.mission.save = this.save; }
     this.go('play');

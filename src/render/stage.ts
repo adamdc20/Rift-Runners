@@ -43,7 +43,7 @@ export class Stage {
   private far: { g: THREE.Object3D; x: number; z: number; r: number }[] = [];
   private bridges = new Map<number, THREE.Group>();
   private sweepers: THREE.Group[] = [];
-  private curtains: { s: Station; g: THREE.Group }[] = [];
+  private curtains: { s: Station; g: THREE.Group; mat: THREE.ShaderMaterial }[] = [];
   private swirl!: THREE.ShaderMaterial;
   private falls: THREE.Texture;
   private blob: THREE.Mesh;
@@ -264,12 +264,19 @@ export class Stage {
     this.signs.set(s.id, { q, a, cells, poof: [0, 0, 0] });
     if (s.robot) {
       const v = (p: { x: number; y: number; z: number }) => new THREE.Vector3(p.x, p.y, p.z);
-      const g = new Guardian(this.mats, v(s.robot).add(new THREE.Vector3(0, 2.15, 0)), v(s.robot.aside), -s.a); g.root.scale.setScalar(1.35); this.robots.set(s.id, g); this.level.add(g.root);
+      const g = new Guardian(this.mats, v(s.robot).add(new THREE.Vector3(0, 0.75, 0)), v(s.robot.aside), -s.a); g.root.scale.setScalar(1.35); this.robots.set(s.id, g); this.level.add(g.root);
     }
     if (s.gateId >= 0) { // shimmering curtain either side of a sealed gateway
       const gate = this.world!.level.solids[s.gateId], g = new THREE.Group();
-      for (const x of [-14, 14]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(13, 9), new THREE.MeshBasicMaterial({ map: this.falls, color: '#b18cff', transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide })); m.position.set(x, -1.2, 0); g.add(m); }
-      g.position.set(gate.x, gate.y, gate.z); g.rotation.y = -s.a; this.level.add(g); this.curtains.push({ s, g });
+      const mat = new THREE.ShaderMaterial({
+        transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { t: { value: 0 }, near: { value: 0 } },
+        vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+        fragmentShader: `uniform float t,near; varying vec2 u; void main(){
+          float edge = smoothstep(0.,.3,u.x)*smoothstep(1.,.7,u.x)*smoothstep(0.,.35,u.y)*smoothstep(1.,.45,u.y);
+          float w = .55+.45*sin(u.x*46.+sin(u.y*7.-t*1.7)*1.6); gl_FragColor = vec4(mix(vec3(.62,.45,1.),vec3(.85,.78,1.),w), edge*w*near*.75); }`,
+      });
+      for (const x of [-11.5, 11.5]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(10, 7), mat); m.position.set(x, -0.6, 0); g.add(m); }
+      g.position.set(gate.x, gate.y, gate.z); g.rotation.y = -s.a; this.level.add(g); this.curtains.push({ s, g, mat });
     }
     if (s.bridge) { const g = new THREE.Group(); g.position.set(s.bridge.x, s.bridge.y, s.bridge.z); g.rotation.y = -s.a; this.level.add(g); this.bridges.set(s.id, g); }
   }
@@ -394,6 +401,8 @@ export class Stage {
     // Signs that slip between the camera and the explorer fade away instead of filling the screen.
     const near = this.camera.position.distanceTo(h.position);
     this.signs.forEach((s) => s.a.forEach((a) => { const d = this.camera.position.distanceTo(a.mesh.position); a.mesh.material.opacity = clamp((d - near * 0.45) / 1.6, 0, 1); }));
+    // On phones the question card already shows the sum, so the sign behind it steps back.
+    this.signs.forEach((s, id) => { const o = s.q.mesh.material, to = active?.id === id && this.camera.aspect > 1.6 ? 0 : 1; o.opacity += (to - o.opacity) * Math.min(1, dt * 6); s.q.mesh.visible = o.opacity > 0.03; });
     this.signs.forEach((s) => s.cells.forEach((c, i) => { c.rotation.y += dt; if (s.poof[i] > 0) c.scale.setScalar(Math.max(0.01, c.scale.x - dt * 3)); else c.scale.setScalar(Math.min(1, c.scale.x + dt * 3)); }));
     this.bridges.forEach((g) => g.children.forEach((c) => { c.userData.drop = Math.max(0, c.userData.drop - dt * 11); c.position.y = c.userData.drop; }));
     this.flags.forEach((g, id) => { const mt = (g.children[0] as THREE.Mesh).material as THREE.MeshBasicMaterial; mt.color.set(id <= w.checkpoint ? '#5ff5e2' : '#f3fbff'); });
@@ -405,7 +414,11 @@ export class Stage {
       const y = active.mechanic === 'paths' ? w.level.solids[active.answerIds[spot]].y : active.y;
       this.spotRing.position.set(on.x, y + 0.06, on.z); this.spotRing.scale.setScalar((active.mechanic === 'paths' ? 2 : 1.15) + (this.reducedMotion ? 0 : Math.sin(this.t * 5) * 0.06));
     }
-    for (const c of this.curtains) c.g.visible = w.sealed(c.s);
+    for (const c of this.curtains) { // seen only when someone tries to go round
+      const dx = p.x - c.g.position.x, dz = p.z - c.g.position.z, side = Math.abs(dx * Math.cos(c.s.a) + dz * Math.sin(c.s.a)), gap = Math.abs(dx * Math.sin(c.s.a) - dz * Math.cos(c.s.a));
+      const near = w.sealed(c.s) ? clamp((side - 4.5) / 2.5, 0, 1) * clamp((8 - gap) / 4, 0, 1) : 0, u = c.mat.uniforms;
+      u.near.value += (near - u.near.value) * Math.min(1, dt * 5); u.t.value = this.reducedMotion ? 0 : this.t; c.g.visible = u.near.value > 0.02;
+    }
     this.swirl.uniforms.t.value = this.reducedMotion ? 1 : this.t;
     this.swirl.uniforms.on.value += ((w.states.every((s) => s.phase === 'passed') ? 1 : 0.3) - this.swirl.uniforms.on.value) * Math.min(1, dt * 2);
     if (!this.reducedMotion) this.falls.offset.y = (this.t * 0.35) % 1;
@@ -445,7 +458,8 @@ export class Stage {
       // At a gateway, hang back so the three energy cells stay in view even beside the robot.
       const past = active?.mechanic === 'gate' && !low ? Math.max(0, (p.x - active.x) * Math.sin(active.a) - (p.z - active.z) * Math.cos(active.a) - 5.5) : 0;
       c.dist += ((low ? 8.5 : n.dist + past) - c.dist) * (snap ? 1 : kd); c.high += ((low ? 3.4 : n.high) - c.high) * (snap ? 1 : kd);
-      c.up += ((active && !low ? 1.3 : 0) - c.up) * (snap ? 1 : kd); // puzzles: leave room above for the question card
+      const tall = this.camera.aspect > 1.6 && active ? (active.mechanic === 'gate' ? 0.45 : 0) + (w.states[active.id].tried.some(Boolean) ? 0.4 : 0) : 0; // phones: the card is taller here
+      c.up += ((active && !low ? 1.3 + tall : 0) - c.up) * (snap ? 1 : kd); // puzzles: leave room above for the question card
       const yaw = this.camYaw + this.look.yaw, pitch = Math.atan2(c.high, c.dist) + this.look.pitch, len = Math.hypot(c.dist, c.high);
       const aspect = this.camera.aspect, wide = aspect < 1.6 ? 1.12 : 1; // iPad: step back slightly
       aim.set(p.x + Math.sin(yaw) * 2.2, p.y + 1.55 + c.up, p.z - Math.cos(yaw) * 2.2);

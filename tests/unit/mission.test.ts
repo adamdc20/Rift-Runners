@@ -16,9 +16,14 @@ describe('mission rules', () => {
       const m = start(); const q = m.ask(first(m)).question.id;
       if (how === 'hint') m.hint(); else m.answer((good(m) + 1) % 3);
       if (how === 'coach') expect(m.answer((good(m) + 2) % 3).kind).toBe('coach');
-      const n = reload(m); expect(n.ask(first(n)).question.id).toBe(q);
+      if (how === 'coach') { const id = m.afterCoaching().question.id; expect(reload(m).ask(first(m)).question.id).toBe(id); }
+      const n = reload(m); if (how !== 'coach') expect(n.ask(first(n)).question.id).toBe(q); else n.ask(first(n));
       const r = n.answer(good(n)); expect(r.kind === 'correct' && r.outcome).toBe(how === 'coach' ? 'coached' : 'hinted');
     }
+  });
+  it('the long way round stays open after leaving, or after accepting easier platforms', () => {
+    const m = start(5), s = m.world.level.stations.find((q) => q.mechanic === 'gate')!; m.ask(s); m.answer((good(m) + 1) % 3); m.answer((good(m) + 2) % 3); m.afterCoaching();
+    for (const assist of [false, true]) { const save = parseSave(serialiseSave(m.save)); save.settings.assist = assist; const n = new Mission(save, () => {}); expect(n.world.states[s.id].detour).toBe(true); expect(n.world.sealed(n.world.level.stations[s.id])).toBe(false); expect(n.world.level.solids[s.detourIds[0]].on).toBe(true); }
   });
   it('after coaching the new question has different numbers and still finishes the puzzle', () => {
     for (let seed = 1; seed <= 40; seed++) {

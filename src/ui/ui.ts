@@ -92,7 +92,7 @@ export class UI {
   }
   private results(): HTMLElement {
     const { app } = this, r = app.reward!, f = app.finishedMission!, n = f.results.length, solo = f.results.filter((q) => q.outcome === 'independent').length;
-    const again = [...new Set(f.results.filter((q) => q.outcome !== 'independent').map((q) => q.topicName))].slice(0, 3);
+    const again = [...new Set(f.results.filter((q) => q.outcome !== 'independent').map((q) => q.topicName))].slice(0, 2);
     const pct = (l: { into: number; span: number }) => Math.round((l.into / l.span) * 100);
     const fill = h('i', { style: `width:${r.after.level > r.before.level ? 0 : pct(r.before)}%` });
     requestAnimationFrame(() => requestAnimationFrame(() => { fill.style.width = `${pct(r.after)}%`; }));
@@ -105,7 +105,7 @@ export class UI {
           h('div', {}, icon('gem'), h('b', {}, `${f.crystals}/${f.total}`), h('span', {}, f.best && f.crystals ? 'your best yet!' : 'crystals'))),
         h('div', { class: 'xp' }, h('b', { class: 'xp-gain' }, `+${r.xpGained} XP`), h('span', { class: 'lv' }, `Level ${r.after.level}`), h('div', { class: 'meter', role: 'img', 'aria-label': `${r.after.into} of ${r.after.span} XP towards level ${r.after.level + 1}` }, fill), h('span', { class: 'lv' }, `${r.after.level + 1}`)),
         r.unlocked.length ? h('p', { class: 'unlock' }, icon('star'), `New outfit: ${r.unlocked.map((u) => OUTFITS.find((o) => o.id === u)!.name).join(' and ')}!`) : null,
-        h('p', { class: 'practise' }, again.length ? h('b', {}, 'Good to practise again: ') : null, again.length ? again.join(' · ') : 'You solved every puzzle on your own. Brilliant thinking!'),
+        h('p', { class: 'practise' }, again.length ? h('b', {}, 'Good to practise again: ') : null, again.length ? again.join(' · ') : solo < 5 ? 'You brought the portal back to life!' : 'You solved every puzzle on your own. Brilliant thinking!'),
         h('div', { class: 'row' }, btn('btn-main', 'Play again', 'again', () => void app.begin(true), { id: 'again' }), btn('btn-main btn-alt', 'Exit', 'exit', () => app.exitResults(), { id: 'exit' }))));
   }
   private wardrobe(): HTMLElement {
@@ -170,7 +170,7 @@ export class UI {
   question(a: Asked | null): void {
     if (!a) { this.card.classList.remove('on', 'solved'); return; }
     const q = a.question;
-    this.card.classList.remove('solved'); this.card.classList.add('on'); this.card.classList.toggle('missed', !!a.feedback);
+    this.card.classList.remove('solved'); this.card.classList.add('on'); this.card.classList.toggle('missed', !!a.feedback); this.card.classList.toggle('sum', q.mechanic === 'bridge' || /\d.* = /.test(q.sign));
     this.card.replaceChildren(
       h('div', { class: 'q-main' }, h('div', { class: 'q-sign' }, mathsText(q.sign)), /^What is /.test(q.prompt) && q.prompt.replace(/^What is |\?$/g, '') === q.sign.replace(' = ?', '') ? null : h('p', { class: 'q-prompt' }, mathsText(q.prompt))),
       a.feedback ? h('p', { class: 'q-feedback' }, icon('again'), mathsText(a.feedback)) : '',
@@ -193,10 +193,11 @@ export class UI {
     const box = h('div', { class: `dialog ${cls}`, role: 'dialog', 'aria-modal': 'true' }, h('div', { class: 'dialog-body' }, ...kids.filter(Boolean)), foot), t = box.querySelector('h2');
     if (t) { t.id = 'dlg-title'; box.setAttribute('aria-labelledby', 'dlg-title'); }
     this.modalEl.className = `on ${cls}`; this.modalEl.replaceChildren(box);
+    const body = box.firstElementChild as HTMLElement, cue = () => body.classList.toggle('more', body.scrollHeight - body.scrollTop - body.clientHeight > 6); body.addEventListener('scroll', cue); requestAnimationFrame(cue);
     this.screenEl.inert = true; this.hudEl.inert = true;
     (box.querySelector('.btn-main') as HTMLElement | null ?? box.querySelector('button'))?.focus({ preventScroll: true });
   }
-  closeModal(): void { this.modalEl.className = ''; this.modalEl.replaceChildren(); this.screenEl.inert = false; this.hudEl.inert = false; (document.activeElement as HTMLElement | null)?.blur?.(); }
+  closeModal(): void { if (this.modalEl.classList.contains('on')) this.settle(); this.modalEl.className = ''; this.modalEl.replaceChildren(); this.screenEl.inert = false; this.hudEl.inert = false; (document.activeElement as HTMLElement | null)?.blur?.(); }
   pauseMenu(): void {
     const { app } = this, s = app.save.settings;
     const quick = (key: 'autoJump' | 'sound' | 'reducedMotion', name: string) => btn(`seg ${s[key] ? 'on' : ''}`, `${name}: ${s[key] ? 'on' : 'off'}`, null, () => { app.change({ [key]: !s[key] }); this.pauseMenu(); this.modalEl.querySelector<HTMLElement>(`[data-id="quick-${key}"]`)?.focus(); }, { pressed: s[key], id: `quick-${key}` });
@@ -205,7 +206,7 @@ export class UI {
       h('div', { class: 'row' }, btn('btn-main', 'Carry on', 'play', () => app.resume(), { id: 'resume' }), btn('btn-dark', this.app.platform.storagePersistent ? 'Save and exit' : 'Exit', 'exit', () => app.exitMission(), { id: 'save-exit' })));
   }
   help(): void {
-    this.modal('small', h('h2', {}, 'This part is tricky!'), h('p', {}, 'Would you like wider, slower platforms and automatic jumping? You keep everything you have found, and it does not change your XP.'),
+    this.modal('small', h('h2', {}, 'This part is tricky!'), h('p', {}, 'Would you like wider, slower platforms and automatic jumping? You keep everything you have found, and your XP stays the same. You can change this in Settings.'),
       h('div', { class: 'row' }, btn('btn-main', 'Yes please', 'tick', () => this.app.acceptHelp(), { id: 'help-yes' }), btn('btn-dark', 'Keep trying', 'next', () => this.app.resume(), { id: 'help-no' })));
   }
   hint(a: Asked, toBridge: boolean): void {
@@ -229,7 +230,7 @@ export class UI {
       (m.querySelector('[data-id="undo"]') as HTMLButtonElement).disabled = !a.pieces.length;
       m.querySelectorAll<HTMLButtonElement>('.module').forEach((b) => { b.disabled = a.pieces.length >= Math.min(8, q.rules.maxPieces); });
     };
-    const box = h('div', { class: 'builder' },
+    const box = h('div', { class: `builder${feedback ? ' missed' : ''}` },
       h('div', { class: 'b-head' }, h('h2', {}, 'Build a bridge ', mathsText(q.targetLabel), ' long'), h('p', {}, mathsText(q.rulesText))),
       feedback ? h('p', { class: 'q-feedback' }, icon('again'), mathsText(feedback)) : null,
       chips,

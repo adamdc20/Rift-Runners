@@ -207,10 +207,11 @@ export function platform(b: Batch, look: Look, disc: boolean, hx: number, hz: nu
       // Worn border slabs, a warm centre walk with medallions, moss and fallen petals break up the paving.
       for (const s of [-1, 1]) for (let z = -hz + 0.7; z < hz - 0.3; z += 1.42) b.box('brick', 0.72, 0.1, 1.34, { p: [s * (hx - 0.42), 0.0, z], r: [0, (r() - 0.5) * 0.05, 0] }, P(C.stone, C.stoneWarm, 0.22), 0.05);
       for (let z = -hz + 1; z < hz - 0.6; z += 1.5) for (const x of [-0.78, 0.78]) b.box('brick', 1.46, 0.06, 1.4, { p: [x, -0.005, z] }, P('#e9b98a', C.stoneWarm, 0.2), 0.03);
-      if (hz > 4) for (const z of [0]) {
-        b.tube('brick', 2.1, 2.1, 0.06, { p: [0, 0.0, z] }, P(C.stoneLight, C.stone), 28);
-        b.add('glow', new THREE.RingGeometry(1.72, 1.84, 36).rotateX(-Math.PI / 2), { p: [0, 0.037, z] }, P(C.teal));
-        for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.283; b.box('paint', 0.2, 0.03, i % 2 ? 0.7 : 1.15, { p: [Math.sin(a) * 0.75, 0.028, z + Math.cos(a) * 0.75], r: [0, a, 0] }, P(i % 2 ? C.amber : '#8D72DA', undefined, 0.1), 0.01); }
+      const at = hz === 9 ? 3 : hz > 4 && hz < 7 ? -1.4 : null; // clear of checkpoints and pedestals
+      if (at !== null) for (const z of [at]) {
+        b.tube('brick', 2.1, 2.1, 0.1, { p: [0, 0.0, z] }, P(C.stoneLight, C.stone), 32);
+        b.add('glow', new THREE.RingGeometry(1.72, 1.84, 36).rotateX(-Math.PI / 2), { p: [0, 0.057, z] }, P(C.teal));
+        for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.283; const n = i % 2 ? 1 : 1.5; b.box('paint', 0.22, 0.03, n, { p: [Math.sin(a) * n * 0.5, 0.05 + (i % 2) * 0.004, z + Math.cos(a) * n * 0.5], r: [0, a, 0] }, P(i % 2 ? C.amber : '#8D72DA', undefined, 0.1), 0.01); }
       }
       for (let i = 0; i < hz * 1.6; i++) { const s = r() < 0.5 ? -1 : 1, x = s * (hx - 0.6 - r() * r() * hx * 0.55), z = (r() * 2 - 1) * hz * 0.92; b.ball('leaf', 0.25 + r() * 0.4, 0.045, 0.2 + r() * 0.3, { p: [x, 0.01, z], r: [0, r() * 6, 0] }, P('#9ccc4e', '#6fae3e', 0.2), 0); }
       for (let i = 0; i < hz * 3; i++) b.ball('paint', 0.08, 0.015, 0.05, { p: [(r() * 2 - 1) * hx * 0.85, 0.035, (r() * 2 - 1) * hz * 0.92], r: [0, r() * 6, 0] }, P(r() < 0.6 ? C.bloomPink : C.bloom, undefined, 0.2), -1);

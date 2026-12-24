@@ -53,6 +53,8 @@ export class Mission {
     for (const s of this.world.level.stations) {
       if (m.resolved[s.encounter]) continue;
       this.world.states[s.id].round = Math.min(s.rounds - 1, m.results.filter((r) => r.key.startsWith(`e${s.encounter}r`)).length);
+      // Coached before leaving (or before switching on easier platforms): the long way round stays open.
+      if (m.asked[`e${s.encounter}r${this.world.states[s.id].round}`]?.help === 'coached') this.world.openDetour(s.id);
     }
   }
 
@@ -71,7 +73,10 @@ export class Mission {
     const st = this.world.states[station.id];
     this.world.openQuestion(station.id);
     this.world.freshQuestion(station.id, false);
-    return this.pose(station, `e${station.encounter}r${st.round}`, 0);
+    const key = `e${station.encounter}r${st.round}`;
+    // Already coached here: carry on with the gentler question, not the one that was too hard.
+    this.retries = this.snap.asked[key]?.help === 'coached' ? 1 : 0;
+    return this.pose(station, key, this.retries);
   }
 
   private pose(station: Station, key: string, retry: number): Asked {

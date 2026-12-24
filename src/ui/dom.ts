@@ -36,7 +36,7 @@ export function tap(on: () => void): Record<string, EventListener> {
       done = performance.now(); on();
     },
     pointercancel: () => { down = -1; },
-    click: () => { if (performance.now() - done > 500) on(); },
+    click: () => { if (performance.now() - done > 60) on(); },
   };
 }
 /** A labelled button. Always has text or an aria-label. */

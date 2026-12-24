@@ -6,6 +6,11 @@ import type { Rational } from './types';
 
 const isPrime = (n: number): boolean => { for (let i = 2; i * i <= n; i++) if (n % i === 0) return false; return n > 1; };
 const smallFactor = (n: number): number => { let i = 2; while (n % i) i++; return i; };
+/** Why n is not prime, using a times table the child has learnt where there is one. */
+const known = (n: number): string => {
+  const t = [5, 3, 9, 7, 11].find((i) => n % i === 0 && n / i <= 12 && n / i > 1), f = smallFactor(n);
+  return t ? `it is in the ${t} times table` : `${f} × ${n / f} = ${n}`;
+};
 
 export const year5: Template[] = [
   choice('y5-mental', 'paths', (r, d) => {
@@ -99,7 +104,7 @@ export const year5: Template[] = [
     const others = r.shuffle(range.filter((n) => !isPrime(n) && n % 2 && (d === 2 || n % 5))).slice(0, 2);
     return {
       sign: 'Which is prime?', prompt: 'Which of these numbers is a prime number?', answer: rat(p),
-      wrongs: others.map((n) => wrong(n, 'Thought an odd number must be prime', `${n} is odd, but ${n / smallFactor(n) > 12 ? `${smallFactor(n)} × ${n / smallFactor(n)} = ${n}` : `it is in the ${smallFactor(n)} times table`}. A prime has only two factors.`)),
+      wrongs: others.map((n) => wrong(n, 'Thought an odd number must be prime', `${n} is odd, but ${known(n)}. A prime has only two factors.`)),
       hint: 'A prime number has only two factors: 1 and itself. Test each number. Is it in the 3, 5 or 7 times table?',
       hintVisual: steps('Is it in the 3 times table?', 'Is it in the 5 times table?', 'Is it in the 7 times table?'),
       explanation: `The only factors of ${p} are 1 and ${p}, so it is prime. ${others.map((n) => `${n} = ${smallFactor(n)} × ${n / smallFactor(n)}`).join(' and ')}.`,

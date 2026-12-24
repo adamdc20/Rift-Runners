@@ -154,7 +154,7 @@ export function buildLevel(seed: number, opt: LevelOptions): Level {
   };
   const greenery = (f: number, r: number) => {
     const k = rnd();
-    decor(k < 0.4 ? 'tree' : k < 0.7 ? 'bush' : 'flowers', f, r, 0, 0.8 + rnd() * 0.5, rnd() * 6);
+    decor(k < 0.4 ? 'tree' : k < 0.7 ? 'bush' : 'flowers', f, r, 0, (0.8 + rnd() * 0.5) * (k < 0.4 ? 0.72 : 1), rnd() * 6);
   };
 
   // ---------------------------------------------------------------- obstacle stretches
@@ -313,7 +313,7 @@ export function buildLevel(seed: number, opt: LevelOptions): Level {
       for (const side of [-1, 1]) box('wall', 16.6, side * 4.9, 2.9, 2.5, 0.75, 2.9);
       decor('arch', 16.6, 0, 0, 1);
       st.gateId = box('gate', 16.6, 0, 2.9, 2.4, 0.25, 2.9).id;
-      st.robot = { ...at(14.2, 0), aside: at(13.4, 5.2) };
+      st.robot = { ...at(14.2, 2.95), aside: at(13.4, 5.2) };
       st.sign = at(16.6, 0, 6.3);
       [-4.1, 0, 4.1].forEach((r) => {
         box('pedestal', 9.4 + Math.abs(r) * 0.15, r, 0.55, 0.62, 0.62, 0.55, { station: st.id });
@@ -380,7 +380,7 @@ export function buildLevel(seed: number, opt: LevelOptions): Level {
   tip(1, 0, 6, 'move');
   rails(-1.4, 10.8, 6.3);
   box('rail', -1.7, 0, 0.95, 6.3, 0.22, 0.95);
-  decor('arch', 0.2, 0, 0, 1.2); decor('tree', 1.4, -5, 0, 1.2); decor('flowers', 4, -5, 0, 1.2); decor('bush', 1.6, 5, 0, 1.2);
+  decor('arch', 0.2, 0, 0, 1.2); decor('tree', 3, -5.6, 0, 0.85); decor('flowers', 5, -5, 0, 1.2); decor('bush', 1.6, 5, 0, 1.2);
   decor('flowers', 5.4, 5, 0, 1.2); decor('tree', 9.4, 5, 0, 0.9); decor('bush', 9.6, -5, 0, 1);
   decor('chevron', 8.6, 0); decor('chevron', 11.6, 0);
   node(1.5, 0); node(8, 0); node(13, 0);

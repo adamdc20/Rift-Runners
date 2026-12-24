@@ -132,7 +132,7 @@ export const year6: Template[] = [
       wrong(add(ans, rat(1, c)), 'Numerator slip', `Close! Check each top number when you change to ${c} on the bottom.`),
       ...(top > 1 ? [wrong(sub(ans, rat(1, c)), 'Numerator slip', `Close! Check each top number when you change to ${c} on the bottom.`)] : []),
       ...(d === 3 && !minus && top > c ? [wrong(sub(ans, rat(1)), 'Dropped the extra whole', 'The fraction parts make more than 1 whole. Did you add it on?')] : []),
-    ].filter((w) => d === 3 || w.v.n < w.v.d);
+    ].filter((w) => (d === 3 ? w.v.d > 1 || w.why === 'Dropped the extra whole' : w.v.n < w.v.d));
     return {
       sign: asSign(`${f} ${op} ${g}`), prompt: `What is ${f} ${op} ${g}?`, answer: ans, show, wrongs,
       hint: `${w1 ? `${minus ? 'Take away' : 'Add'} the wholes first. For the fractions, find` : 'Find'} a number that is in both the ${p[1]} and ${q[1]} times tables. Use it for the bottom.`,
