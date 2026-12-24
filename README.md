@@ -1,8 +1,25 @@
-# Rift-Runners
-echo "# Rift-Runners" >> README.md
-git init
-git add README.md
-git commit -m "first commit"
-git branch -M main
-git remote add origin https://github.com/adamdc20/Rift-Runners.git
-git push -u origin main
+# Rift Runners — Claude Code starter pack
+Version 0.2 | 24 December 2026
+
+This is the product owner's handover, not a working game. It contains original screen references, design requirements, review criteria and reusable Claude Code project agents.
+
+## Start here
+1. Create a NEW empty repository called e.g. rift-runners (private for now). Extract this archive's contents into the repository root so CLAUDE.md and .claude/agents/ are at root, not in a nested folder. Preserve hidden .claude files. The owner may do this locally or through an available GitHub workflow. Do not copy into a different game repository.
+2. Commit this starter pack as an initial baseline. If using a mobile/cloud workflow, use the available repository creation/import method and verify the files actually exist in the repository before continuing.
+3. Open that repository in Claude Code. Paste START_HERE.md, or direct Claude to read it and execute it. Reopen the session if project agent discovery requires it. Keep normal permissions; do not disable protection to enable automation.
+4. Ask for implementation and review reports in pull requests or commits. Do not publish, deploy publicly, buy services or submit to Apple without owner approval.
+
+## Files
+- CLAUDE.md: persistent project rules.
+- START_HERE.md: first-session copy/paste prompt.
+- docs/GAME_DESIGN.md: product concept, core loop, learning and safety.
+- docs/VISUAL_GUIDE.md: coherent screen/asset guidance, priorities, mock-up interpretation.
+- docs/EDUCATION_AND_SAFETY.md: content contract, adaptation, child safety, data/privacy checks.
+- docs/QUALITY_AND_TESTING.md: review rubric, hard gates and evidence.
+- docs/DEVELOPMENT_WORKFLOW.md: phases, delegation, iteration limits and handover.
+- docs/IOS_ROADMAP.md: architecture comparison, TestFlight and App Store gates.
+- .claude/agents/: project-specific specialists; main Claude session is product/technical lead.
+- design/: image references (not gameplay renders or shipped assets).
+
+## Important
+The approved direction is 3D third-person adventure fantasy, balanced maths and action, environmental obstacles plus friendly non-violent robot challenges, one ambitious polished arena, adaptive Years 3–6, mobile first, future App Store. Safety, maths correctness, actual mobile usability and informed owner approval come before polish scores. No live AI interactions for children. No monetisation, network accounts, tracking, multiplayer or public release in the first build.
