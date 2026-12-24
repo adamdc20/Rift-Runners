@@ -1,0 +1,9 @@
+
+== Offline release build
+PASS  release build starts
+PASS  no test hooks
+PASS  the game sets up offline play by itself
+PASS  starts a mission with no network
+PASS  every request stayed on this server  (25 requests)
+PASS  no page errors
+-- 6/6 passed

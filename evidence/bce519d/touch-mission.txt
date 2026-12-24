@@ -1,0 +1,15 @@
+
+== Phone touch: full mission with mistakes
+PASS  pause stops the game
+PASS  exit keeps the mission
+PASS  resumes after reload at the same puzzle  (checkpoint 4)
+PASS  mission completed with touch only  (140 s of automated play)
+PASS  signs, button and platforms agree with the sum on screen  (7 checked, 7 worked out from the signs )
+PASS  ran and jumped with two fingers at once  (34 times)
+PASS  coached, hinted and solved outcomes recorded
+PASS  results screen matches the record  (4/7)
+PASS  XP awarded once  (102 XP)
+PASS  XP unchanged after reload
+PASS  no errors in the console
+PASS  no requests left the device  (26 local requests )
+-- 12/12 passed

@@ -1,0 +1,9 @@
+
+== Desktop keyboard: full mission
+PASS  mission completed with keyboard  (106 s)
+FAIL  signs, button and platforms agree with the sum on screen  (6 checked, 6 worked out from the signs {1/5} + {7/10} = ?: signs say {9/10}; button says 910, sign says {8/15}; 20% of 140 = ?: signs say 28; button says 28, sign says 120; 18,000 − 11,050: signs say 6,950; button says 6950, sign says 29,050; 60% of 140 = ?: signs say 84; button says 84, sign says 80; 7.58 + ? = 8.9: signs say 1.32; button says 132, sign says 1.48; 151 ÷ 100 = ?: signs say 1.51)
+PASS  questions are Year 5
+PASS  all first try
+PASS  replay is a different mission  (arrival > paths > skyHop > gate > lifts > bridge > riftTiles > paths > movers > gate > finale)
+PASS  no errors in the console
+-- 5/6 passed

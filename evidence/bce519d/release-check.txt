@@ -1,0 +1,8 @@
+PASS  no unexpected web addresses 
+PASS  no test hooks 
+PASS  no beacons or sockets 
+PASS  no camera, microphone or location 
+PASS  no cookies 
+PASS  no eval 
+PASS  licence notices and offline worker included
+PASS  download size 293 KB compressed (budget 5 MB)

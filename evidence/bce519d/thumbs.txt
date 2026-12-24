@@ -1,0 +1,14 @@
+
+== Second thumb, double taps and interruptions
+PASS  double tap on PLAY changes nothing on the next screen  (missions)
+PASS  Hint works with a thumb on the stick
+PASS  Escape closes the hint
+PASS  Pause works with a thumb on the stick
+PASS  Choose works with a thumb on the stick, once only  (misses 1)
+PASS  double tap on Try a new one does not answer the next question  (misses 0)
+PASS  bridge is shown being tested
+PASS  losing focus then still leads to the pause menu
+PASS  three falls in one place offer help
+PASS  accepting help keeps the place and turns help on
+PASS  no errors in the console
+-- 11/11 passed

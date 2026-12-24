@@ -13,14 +13,36 @@ One list. P0 safety or correctness · P1 stops play or mobile use · P2 learning
 | O7 | iOS trial app (Capacitor) before a second world | Needs a Mac, Xcode and approval |
 
 ## Open
-| Pri | Item | Source |
-|---|---|---|
-| P2 | Show bridge pieces in the world while choosing, with a smaller panel | Game designer, cycle 1 |
-| P2 | Measure the see-through scenery effect on a real device; drop it in "Faster" mode if costly | iOS adviser |
-| P3 | Give each outfit its own accessory | Visual designer |
-| P3 | Native storage for the iOS package | iOS adviser |
+| Pri | Item | Done when | Source |
+|---|---|---|---|
+| P1 | Measure speed on a real iPhone and iPad | 60 seconds of play stays at 30 frames a second or better on the agreed oldest device | Critic, iOS. Blocked by O1 and O3 |
+| P2 | Independent check of the fixes made after round 3 | A reviewer confirms XP, easing, sign fading and offline play | Lead |
+| P2 | Show bridge pieces in the world while choosing, with a smaller panel | The gap and pieces are visible together on an 844×390 screen | Game designer |
+| P2 | Measure the see-through scenery effect on a real device | Frame time compared with it on and off | iOS adviser |
+| P2 | Fewer draw calls (95–164 now, aim 100 or fewer) | Busiest view is 100 or fewer | Lead |
+| P3 | Worked examples fit notched phones without scrolling | No scrolling at 844×340 | Mobile QA |
+| P3 | Two bridge pieces pressed at the same instant both count | Both are added | Mobile QA |
+| P3 | Long topic names fit on the results screen | No cut-off names at 667×375 | Mobile QA |
+| P3 | Richer paving and plants; separate accessory for each outfit | Visual reviewer scores 16 or more | Visual designer |
+| P3 | Fill the empty bands on the tablet mission screen | No empty bands at 1180×820 | Visual designer |
+| P3 | Native storage for the iOS package | Progress survives iOS clearing web data | iOS adviser |
 
-## Done in cycle 1
+## Done in rounds 2 and 3
+Evidence: `QA_REPORT.md` and `evidence/bce519d/`.
+
+| Pri | Item | Found by |
+|---|---|---|
+| P1 | Offline play never switched itself on | Lead, after the critic asked for an https test |
+| P1 | Full-mission tests could pass with wrong answers on the signs | Critic |
+| P1 | Barrier beside gateways looked like a fault | Visual |
+| P2 | Double tap on "Try a new one" answered the next question | Mobile QA |
+| P2 | Accepting help removed the safe route and the gentler question | Game designer |
+| P2 | Guessing earned almost as much XP as working it out | Critic |
+| P2 | A child who needed a worked example got another question just as hard | Critic |
+| P2 | Question card covered the Guardian, answers or bridge length on phones | Visual, Game designer |
+| P2 | A sign could hide the hero | Visual |
+
+## Done in round 1
 | Pri | Item | Found by |
 |---|---|---|
 | P1 | Choose, Hint and Pause ignored a second finger while a thumb was steering | Mobile QA |

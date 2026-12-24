@@ -1,0 +1,9 @@
+
+ RUN  v5.1.2 /home/user/Rift-Runners
+
+
+ Test Files  7 passed (7)
+      Tests  1266 passed (1266)
+   Start at  15:55:21
+   Duration  24.60s (tests 89%, import 11%)
+

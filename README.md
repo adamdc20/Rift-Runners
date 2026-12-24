@@ -7,7 +7,9 @@ Needs Node.js 22 or newer.
 npm ci
 npm run dev        # play while developing
 npm run build && npm run preview   # the release version
+npm run build:single               # one file: dist-single/rift-runners.html
 ```
+To play on an iPhone or iPad on the same Wi-Fi, run the second line and open the "Network" address it prints in Safari. Offline play needs an https address, so it will not work that way.
 Controls: left thumb runs, right button jumps (hold to glide), and the orange button chooses. On a computer: W A S D or arrows, Space, E to choose, H for a hint, Esc to pause.
 
 ## Check it

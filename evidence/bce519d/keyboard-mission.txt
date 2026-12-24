@@ -1,0 +1,9 @@
+
+== Desktop keyboard: full mission
+PASS  mission completed with keyboard  (117 s)
+PASS  signs, button and platforms agree with the sum on screen  (6 checked, 6 worked out from the signs )
+PASS  questions are Year 5
+PASS  all first try
+PASS  replay is a different mission  (arrival > paths > skyHop > gate > lifts > bridge > riftTiles > paths > movers > gate > finale)
+PASS  no errors in the console
+-- 6/6 passed

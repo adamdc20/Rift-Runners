@@ -1,0 +1,21 @@
+
+== Interruptions and recovery
+PASS  damaged save starts cleanly
+PASS  and can play
+PASS  damaged save: no console errors
+PASS  stick moves the explorer
+PASS  cancelled touch stops the explorer
+PASS  portrait shows the turn message and pauses
+PASS  losing focus pauses
+PASS  turning back leaves a pause menu, nothing stuck
+PASS  no stuck movement after rotation
+PASS  page does not scroll
+PASS  game controls are at least 44 px
+PASS  touch: no console errors
+PASS  held key is forgotten after focus loss
+PASS  Escape pauses
+PASS  Escape resumes
+PASS  graphics loss pauses with a message
+PASS  graphics come back
+PASS  focus: no console errors
+-- 18/18 passed

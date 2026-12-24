@@ -1,0 +1,10 @@
+
+== Menus, wardrobe and settings
+PASS  locked outfit cannot be worn
+PASS  earned outfit persists
+PASS  open-source notices can be read in the game
+PASS  delete removes everything
+PASS  a second tab forgets deleted progress and does not bring it back  (230 then 0)
+PASS  no errors in the console
+PASS  tablet screens open without errors
+-- 7/7 passed
