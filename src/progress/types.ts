@@ -56,6 +56,8 @@ export interface Settings {
 /** Enough to rebuild an unfinished mission: level and questions regenerate from the seed. */
 export interface MissionSnapshot {
   missionId: string;
+  /** CONTENT_VERSION when written. On a mismatch, parseSave keeps the mission but clears `asked`. */
+  contentVersion: number;
   seed: number;
   year: Year;
   checkpoint: number;
@@ -92,6 +94,7 @@ export interface MissionReward {
 }
 /*
  * src/progress/index.ts must export (all pure; return new objects, never mutate input):
+ *   CONTENT_VERSION = 1   // raise when level or question content changes so that old `asked` entries no longer apply
  *   defaultSave(): SaveData
  *   parseSave(raw: string | null): SaveData      // validates field by field, never throws, repairs/clamps, rejects __proto__ keys, unknown version -> default
  *   serialiseSave(s: SaveData): string
@@ -106,10 +109,14 @@ export interface MissionReward {
  * XP: mission 50; independent +10; hinted +8; coached +5; extra +5 when revisit topic solved independently or hinted.
  *
  * src/platform/index.ts must export an interface Platform and createPlatform():
- *   storage: { load(): string | null; save(s: string): boolean; clear(): void }   // single key 'riftrunners.save.v1'; in-memory fallback; never throws
+ *   storage: { init(): Promise<void>; load(): string | null; save(s: string): boolean; clear(): void; flush(): Promise<boolean> }
+ *     // key 'riftrunners.save.v1'; in-memory fallback; never throws. Await init() before load().
+ *     // load() copies an unreadable/unknown-version save once to 'riftrunners.save.backup'; clear() removes both.
  *   storagePersistent: boolean
- *   onSuspend(cb): () => void    // visibilitychange hidden, pagehide, blur
- *   onResume(cb): () => void
+ *   onSuspend(cb): () => void    // visibilitychange hidden, pagehide: save
+ *   onResume(cb): () => void     // visible again after a suspend
+ *   onBlur(cb): () => void       // focus lost but maybe still visible: clear inputs, pause
+ *   newId(): string              // random, for mission ids; never a persistent identifier
  *   prefersReducedMotion(): boolean
  *   requestLandscape(): void     // best effort, never throws
  */
