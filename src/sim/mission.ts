@@ -147,7 +147,7 @@ export class Mission {
   /** The player took the long way round after coaching. */
   passed(stationId: number): void {
     const s = this.world.level.stations[stationId];
-    if (this.current?.station.id === stationId) { this.record('coached'); this.current = null; this.retries = 0; }
+    if (this.current?.station.id === stationId) { if (this.current.coached) this.record('coached'); this.current = null; this.retries = 0; }
     this.resolve(s);
   }
 

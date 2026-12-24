@@ -43,6 +43,7 @@ export class Stage {
   private far: { g: THREE.Object3D; x: number; z: number; r: number }[] = [];
   private bridges = new Map<number, THREE.Group>();
   private sweepers: THREE.Group[] = [];
+  private curtains: { s: Station; g: THREE.Group }[] = [];
   private swirl!: THREE.ShaderMaterial;
   private falls: THREE.Texture;
   private blob: THREE.Mesh;
@@ -265,6 +266,11 @@ export class Stage {
       const v = (p: { x: number; y: number; z: number }) => new THREE.Vector3(p.x, p.y, p.z);
       const g = new Guardian(this.mats, v(s.robot).add(new THREE.Vector3(0, 2.15, 0)), v(s.robot.aside), -s.a); g.root.scale.setScalar(1.35); this.robots.set(s.id, g); this.level.add(g.root);
     }
+    if (s.gateId >= 0) { // shimmering curtain either side of a sealed gateway
+      const gate = this.world!.level.solids[s.gateId], g = new THREE.Group();
+      for (const x of [-14, 14]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(13, 9), new THREE.MeshBasicMaterial({ map: this.falls, color: '#b18cff', transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide })); m.position.set(x, -1.2, 0); g.add(m); }
+      g.position.set(gate.x, gate.y, gate.z); g.rotation.y = -s.a; this.level.add(g); this.curtains.push({ s, g });
+    }
     if (s.bridge) { const g = new THREE.Group(); g.position.set(s.bridge.x, s.bridge.y, s.bridge.z); g.rotation.y = -s.a; this.level.add(g); this.bridges.set(s.id, g); }
   }
 
@@ -294,7 +300,7 @@ export class Stage {
     this.level.traverse((o) => { const m = o as THREE.Mesh; if (m.geometry) m.geometry.dispose(); const mt = m.material as THREE.Material | undefined; if (mt && !Object.values(this.mats).includes(mt)) mt.dispose(); });
     this.signs.forEach((s) => { s.q.dispose(); s.a.forEach((a) => a.dispose()); });
     this.robots.forEach((r) => r.dispose()); this.gems?.dispose();
-    this.level.clear(); this.dyn = []; this.far = []; this.robots.clear(); this.signs.clear(); this.bridges.clear(); this.sweepers = []; this.flags.clear(); this.gemPop.clear(); this.world = null;
+    this.level.clear(); this.dyn = []; this.far = []; this.robots.clear(); this.signs.clear(); this.bridges.clear(); this.sweepers = []; this.curtains = []; this.flags.clear(); this.gemPop.clear(); this.world = null;
   }
 
   // ------------------------------------------------------------------ puzzle visuals
@@ -399,6 +405,7 @@ export class Stage {
       const y = active.mechanic === 'paths' ? w.level.solids[active.answerIds[spot]].y : active.y;
       this.spotRing.position.set(on.x, y + 0.06, on.z); this.spotRing.scale.setScalar((active.mechanic === 'paths' ? 2 : 1.15) + (this.reducedMotion ? 0 : Math.sin(this.t * 5) * 0.06));
     }
+    for (const c of this.curtains) c.g.visible = w.sealed(c.s);
     this.swirl.uniforms.t.value = this.reducedMotion ? 1 : this.t;
     this.swirl.uniforms.on.value += ((w.states.every((s) => s.phase === 'passed') ? 1 : 0.3) - this.swirl.uniforms.on.value) * Math.min(1, dt * 2);
     if (!this.reducedMotion) this.falls.offset.y = (this.t * 0.35) % 1;
@@ -443,10 +450,11 @@ export class Stage {
       const aspect = this.camera.aspect, wide = aspect < 1.6 ? 1.12 : 1; // iPad: step back slightly
       aim.set(p.x + Math.sin(yaw) * 2.2, p.y + 1.55 + c.up, p.z - Math.cos(yaw) * 2.2);
       want.set(p.x - Math.sin(yaw) * Math.cos(pitch) * len * wide, p.y + 0.6 + Math.sin(pitch) * len * wide, p.z + Math.cos(yaw) * Math.cos(pitch) * len * wide);
-      if (active?.mechanic === 'gate' && !low) { // keep all three cells between the thumbs
+      if (active && active.mechanic !== 'bridge' && !low) { // keep all three cells between the thumbs
         const side = ((p.x - active.x) * Math.cos(active.a) + (p.z - active.z) * Math.sin(active.a)) * 0.8;
         for (const o of [aim, want]) { o.x -= Math.cos(active.a) * side; o.z -= Math.sin(active.a) * side; }
       }
+      if (w.finished) { const e = w.level.portal; aim.set(e.x, e.y + 2.6, e.z); want.set(e.x - Math.sin(e.a) * 12.5, e.y + 3.2, e.z + Math.cos(e.a) * 12.5); }
       if (this.cheer && (this.cheer.t -= dt) > 0) { aim.lerp(this.cheer.at, 0.45); if (!snap) want.y += 0.5; } else this.cheer = null;
       want.y = Math.max(want.y, n.y - 2.2); // when falling, watch from above rather than diving into the rocks
     } else {

@@ -71,4 +71,8 @@ describe('mission rules', () => {
       expect(awardMission(a.save, 0).save.xp).toBe(a.save.xp);
     }
   });
+  it('going past a puzzle is recorded as coached only if a worked example was shown', () => {
+    const m = start(), s = first(m); m.ask(s); m.passed(s.id); expect(m.save.mission!.results).toHaveLength(0); expect(Object.keys(m.save.skills)).toHaveLength(0);
+    const n = start(), t = first(n); n.ask(t); n.answer((good(n) + 1) % 3); n.answer((good(n) + 2) % 3); n.afterCoaching(); n.passed(t.id); expect(n.save.mission!.results.map((r) => r.outcome)).toEqual(['coached']);
+  });
 });

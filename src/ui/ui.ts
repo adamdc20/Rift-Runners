@@ -5,7 +5,7 @@ import { topicsFor } from '../maths';
 import { confidence, isUnlocked, levelInfo, OUTFITS } from '../progress';
 import type { Outcome, OutfitId, Settings } from '../progress/types';
 import type { Asked } from '../sim/mission';
-import { btn, h, icon } from './dom';
+import { btn, h, icon, tap } from './dom';
 import { mathsText, renderScaffold } from './scaffold';
 
 const YEARS = [3, 4, 5, 6] as const;
@@ -29,7 +29,7 @@ export class UI {
 
   constructor(root: HTMLElement, private app: App) {
     this.pad.append(h('div', { class: 'ring' }, ...['up', 'down', 'left', 'right'].map((d) => h('i', { class: d }))), this.knob);
-    this.action.addEventListener('click', () => app.act());
+    for (const [n, f] of Object.entries(tap(() => app.act()))) this.action.addEventListener(n, f);
     this.hudEl = h('div', { id: 'hud' },
       this.pad, this.jump,
       h('div', { class: 'chip chip-prog', role: 'img', 'aria-label': 'Puzzles solved' }, icon('flag'), this.prog),
@@ -41,12 +41,16 @@ export class UI {
 
   // ------------------------------------------------------------------ screens
   show(s: Screen): void {
+    if (document.body.dataset.screen !== s) this.settle();
     document.body.dataset.screen = s; this.closeModal(); this.screenEl.replaceChildren();
     this.was = ''; this.question(null); this.action.classList.remove('on'); this.tip.classList.remove('on');
     if (s === 'play') return;
     this.screenEl.append({ home: () => this.home(), missions: () => this.missions(), results: () => this.results(), wardrobe: () => this.wardrobe(), settings: () => this.settings() }[s]());
     this.screenEl.scrollTop = 0;
   }
+  /** Ignore the second half of a double tap, which would land on whatever has just appeared. */
+  private settle(): void { document.body.classList.add('settling'); clearTimeout(this.settling); this.settling = window.setTimeout(() => document.body.classList.remove('settling'), 350); }
+  private settling = 0;
   private title(text: string, back = true): HTMLElement {
     return h('header', { class: 'bar' }, back ? btn('btn-square', 'Back', 'back', () => this.app.go('home'), { iconOnly: true, id: 'back' }) : null, h('h1', { class: 'plate' }, text));
   }
@@ -70,7 +74,7 @@ export class UI {
       h('div', { class: 'mission-grid' },
         h('section', { class: 'arena' },
           h('img', { src: this.pictures.arena, alt: 'The Sky Ruins: floating stone islands, arches and gardens' }),
-          h('div', { class: 'arena-text' }, h('h2', {}, 'Sky Ruins'), h('ul', {}, h('li', {}, icon('flag'), 'Solve 5 rift puzzles'), h('li', {}, icon('gem'), 'Collect crystals on the way'), h('li', {}, icon('star'), 'Wake the great portal')))),
+          h('div', { class: 'arena-text' }, h('h2', {}, 'Sky Ruins'), h('ul', {}, h('li', {}, icon('flag'), 'Solve 5 rift puzzles'), h('li', {}, icon('gem'), 'Collect crystals on the way'), h('li', {}, icon('star'), 'Bring back the portal’s energy')))),
         h('section', { class: 'panel options' },
           h('h2', {}, 'Maths year'),
           h('div', { class: 'segs' }, ...YEARS.map((y) => choice('year', y, `Year ${y}`, AGES[y]))),
@@ -168,7 +172,7 @@ export class UI {
     const q = a.question;
     this.card.classList.remove('solved'); this.card.classList.add('on'); this.card.classList.toggle('missed', !!a.feedback);
     this.card.replaceChildren(
-      h('div', { class: 'q-main' }, h('div', { class: 'q-sign' }, mathsText(q.sign)), h('p', { class: 'q-prompt' }, mathsText(q.prompt))),
+      h('div', { class: 'q-main' }, h('div', { class: 'q-sign' }, mathsText(q.sign)), /^What is /.test(q.prompt) && q.prompt.replace(/^What is |\?$/g, '') === q.sign.replace(' = ?', '') ? null : h('p', { class: 'q-prompt' }, mathsText(q.prompt))),
       a.feedback ? h('p', { class: 'q-feedback' }, icon('again'), mathsText(a.feedback)) : '',
       btn('btn-hint', 'Hint', 'bulb', () => this.app.hint(), { id: 'hint' }));
   }
@@ -183,7 +187,10 @@ export class UI {
 
   // ------------------------------------------------------------------ dialogs
   private modal(cls: string, ...kids: Node[]): void {
-    const box = h('div', { class: `dialog ${cls}`, role: 'dialog', 'aria-modal': 'true' }, ...kids), t = box.querySelector('h2');
+    if (!this.modalEl.classList.contains(cls)) this.settle();
+    // The buttons stay in view; only the words and pictures scroll on very short screens.
+    const last = kids[kids.length - 1] as HTMLElement, foot = last.classList.contains('row') ? kids.pop()! : null;
+    const box = h('div', { class: `dialog ${cls}`, role: 'dialog', 'aria-modal': 'true' }, h('div', { class: 'dialog-body' }, ...kids.filter(Boolean)), foot), t = box.querySelector('h2');
     if (t) { t.id = 'dlg-title'; box.setAttribute('aria-labelledby', 'dlg-title'); }
     this.modalEl.className = `on ${cls}`; this.modalEl.replaceChildren(box);
     this.screenEl.inert = true; this.hudEl.inert = true;
@@ -192,10 +199,14 @@ export class UI {
   closeModal(): void { this.modalEl.className = ''; this.modalEl.replaceChildren(); this.screenEl.inert = false; this.hudEl.inert = false; (document.activeElement as HTMLElement | null)?.blur?.(); }
   pauseMenu(): void {
     const { app } = this, s = app.save.settings;
-    const quick = (key: 'autoJump' | 'sound' | 'reducedMotion', name: string) => btn(`seg ${s[key] ? 'on' : ''}`, `${name}: ${s[key] ? 'on' : 'off'}`, null, () => { app.change({ [key]: !s[key] }); this.pauseMenu(); }, { pressed: s[key], id: `quick-${key}` });
+    const quick = (key: 'autoJump' | 'sound' | 'reducedMotion', name: string) => btn(`seg ${s[key] ? 'on' : ''}`, `${name}: ${s[key] ? 'on' : 'off'}`, null, () => { app.change({ [key]: !s[key] }); this.pauseMenu(); this.modalEl.querySelector<HTMLElement>(`[data-id="quick-${key}"]`)?.focus(); }, { pressed: s[key], id: `quick-${key}` });
     this.modal('small', h('h2', {}, 'Paused'), h('p', {}, this.app.platform.storagePersistent ? 'Take your time. Your progress is safe.' : 'Take your time. This browser is not saving, so progress is only kept while the page is open.'),
       h('div', { class: 'segs' }, quick('autoJump', 'Automatic jumping'), quick('sound', 'Sound'), quick('reducedMotion', 'Less movement')),
       h('div', { class: 'row' }, btn('btn-main', 'Carry on', 'play', () => app.resume(), { id: 'resume' }), btn('btn-dark', this.app.platform.storagePersistent ? 'Save and exit' : 'Exit', 'exit', () => app.exitMission(), { id: 'save-exit' })));
+  }
+  help(): void {
+    this.modal('small', h('h2', {}, 'This part is tricky!'), h('p', {}, 'Would you like wider, slower platforms and automatic jumping? You keep everything you have found, and it does not change your XP.'),
+      h('div', { class: 'row' }, btn('btn-main', 'Yes please', 'tick', () => this.app.acceptHelp(), { id: 'help-yes' }), btn('btn-dark', 'Keep trying', 'next', () => this.app.resume(), { id: 'help-no' })));
   }
   hint(a: Asked, toBridge: boolean): void {
     const q = a.question;
@@ -213,17 +224,18 @@ export class UI {
     const chips = h('div', { class: 'pieces', 'aria-live': 'polite' });
     const draw = () => {
       chips.replaceChildren(...(a.pieces.length ? a.pieces.flatMap((id, i) => [i ? h('span', { class: 'plus' }, '+') : null, h('button', { type: 'button', class: 'piece', 'aria-label': `Remove piece ${i + 1}`, on: { click: () => { a.pieces.splice(i, 1); draw(); } } }, mathsText(q.modules.find((m) => m.id === id)!.label))]).filter(Boolean) as Node[] : [h('span', { class: 'fine' }, 'Tap pieces to add them')]));
-      (box.querySelector('[data-id="test"]') as HTMLButtonElement).disabled = !a.pieces.length;
-      (box.querySelector('[data-id="undo"]') as HTMLButtonElement).disabled = !a.pieces.length;
-      box.querySelectorAll<HTMLButtonElement>('.module').forEach((b) => { b.disabled = a.pieces.length >= Math.min(8, q.rules.maxPieces); });
+      const m = this.modalEl;
+      (m.querySelector('[data-id="test"]') as HTMLButtonElement).disabled = !a.pieces.length;
+      (m.querySelector('[data-id="undo"]') as HTMLButtonElement).disabled = !a.pieces.length;
+      m.querySelectorAll<HTMLButtonElement>('.module').forEach((b) => { b.disabled = a.pieces.length >= Math.min(8, q.rules.maxPieces); });
     };
     const box = h('div', { class: 'builder' },
       h('div', { class: 'b-head' }, h('h2', {}, 'Build a bridge ', mathsText(q.targetLabel), ' long'), h('p', {}, mathsText(q.rulesText))),
       feedback ? h('p', { class: 'q-feedback' }, icon('again'), mathsText(feedback)) : null,
       chips,
-      h('div', { class: 'modules' }, ...q.modules.map((m) => { const b = btn('module', '', null, () => { a.pieces.push(m.id); draw(); }, { id: `module-${m.id}` }); b.setAttribute('aria-label', `Add ${m.label}`); b.replaceChildren(mathsText(m.label)); return b; })),
-      h('div', { class: 'row' }, btn('btn-square', 'Close', 'close', () => this.app.resume(), { iconOnly: true, id: 'b-close' }), btn('btn-hint', 'Hint', 'bulb', () => this.app.hint(), { id: 'b-hint' }), btn('btn-dark', 'Undo', 'undo', () => { a.pieces.pop(); draw(); }, { id: 'undo' }), btn('btn-main', 'Test bridge', 'hammer', () => this.app.testBridge(), { id: 'test' })));
-    this.card.classList.remove('on'); this.modal('bridge', box); draw();
+      h('div', { class: 'modules' }, ...q.modules.map((m) => { const b = btn('module', '', null, () => { a.pieces.push(m.id); draw(); }, { id: `module-${m.id}` }); b.setAttribute('aria-label', `Add ${m.label}`); b.replaceChildren(mathsText(m.label)); return b; })));
+    const foot = h('div', { class: 'row' }, btn('btn-square', 'Close', 'close', () => this.app.resume(), { iconOnly: true, id: 'b-close' }), btn('btn-hint', 'Hint', 'bulb', () => this.app.hint(), { id: 'b-hint' }), btn('btn-dark', 'Undo', 'undo', () => { a.pieces.pop(); draw(); }, { id: 'undo' }), btn('btn-main', 'Test bridge', 'hammer', () => this.app.testBridge(), { id: 'test' }));
+    this.card.classList.remove('on'); this.modal('bridge', box, foot); draw();
   }
   async loading(on: boolean): Promise<void> {
     this.cover.className = on ? 'on' : ''; this.cover.replaceChildren(on ? h('p', {}, 'Opening the rift…') : '');

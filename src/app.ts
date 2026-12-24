@@ -34,6 +34,10 @@ export class App {
   private building: Station | null = null;
   private endTimer = 0;
   private solvedNote = 0;
+  /** Pause was asked for while the bridge was being shown. */
+  private pauseAfter = false;
+  private falls = { at: -1, n: 0, asked: false };
+  private hintOverBridge = false;
   private idle = 0;
 
   constructor(private canvas: HTMLCanvasElement, root: HTMLElement, readonly platform: Platform) {
@@ -43,7 +47,7 @@ export class App {
     this.ui = new UI(root, this);
     this.controls = new Controls(canvas, this.ui.pad, this.ui.knob, this.ui.jump);
     this.controls.onAction = () => this.act();
-    this.controls.onPause = () => { if (this.screen === 'play') { if (this.modalName === 'pause') this.resume(); else if (!this.modalName) this.pause(); } };
+    this.controls.onPause = () => { if (this.screen === 'play') { if (this.modalName === 'pause') this.resume(); else if (this.modalName === 'hint') this.closeHint(this.hintOverBridge); else this.pause(); } };
     this.controls.onHint = () => this.hint();
   }
 
@@ -61,8 +65,8 @@ export class App {
     window.visualViewport?.addEventListener('resize', () => this.resize());
     addEventListener('pointerup', () => this.sfx.unlock()); addEventListener('keydown', () => this.sfx.unlock());
     this.platform.onExternalChange(() => { this.mission = null; this.save = this.stored = parseSave(this.platform.storage.load()); this.reward = null; this.finishedMission = null; this.backdrop = new World(HOME_SEED, { assist: false, autoJump: false }); this.stage.load(this.backdrop); this.ui.closeModal(); this.applySettings(); this.go('home'); });
-    this.platform.onBlur(() => { this.controls.clear(); if (this.playing) this.pause(); });
-    this.platform.onSuspend(() => { this.hidden = true; this.controls.clear(); if (this.playing) this.pause(); this.mission?.sync(); this.store(); void this.platform.storage.flush(); this.sfx.suspend(); cancelAnimationFrame(this.raf); });
+    this.platform.onBlur(() => { this.controls.clear(); if (this.playing || this.modalName === 'testing') this.pause(); });
+    this.platform.onSuspend(() => { this.hidden = true; this.controls.clear(); if (this.playing || this.modalName === 'testing') this.pause(); this.mission?.sync(); this.store(); void this.platform.storage.flush(); this.sfx.suspend(); cancelAnimationFrame(this.raf); });
     this.platform.onResume(() => { if (!this.hidden) return; this.hidden = false; this.last = 0; this.raf = requestAnimationFrame(this.frame); });
     this.canvas.addEventListener('webglcontextlost', () => {
       this.controls.clear(); if (this.playing) this.pause(); this.mission?.sync(); this.store(); this.ui.restoring(true);
@@ -121,7 +125,7 @@ export class App {
   }
   private openMission(): void {
     this.mission = new Mission(this.save, this.commit);
-    this.reward = null; this.endTimer = 0;
+    this.reward = null; this.endTimer = 0; this.falls = { at: -1, n: 0, asked: false };
     this.stage.load(this.mission.world); this.stage.settle(this.mission.world);
     if (!this.save.seenIntro) { this.commit({ ...this.save, seenIntro: true }); this.mission.save = this.save; }
     this.go('play');
@@ -131,11 +135,19 @@ export class App {
     this.mission = null;
     this.backdrop = new World(HOME_SEED, { assist: false, autoJump: false }); this.stage.load(this.backdrop);
   }
-  pause(): void { if (this.screen !== 'play' || this.modalName) return; this.userPaused = true; this.modalName = 'pause'; this.controls.setEnabled(false); this.ui.pauseMenu(); }
+  pause(): void { if (this.screen === 'play' && this.modalName === 'testing') { this.pauseAfter = true; return; } if (this.screen !== 'play' || this.modalName) return; this.userPaused = true; this.modalName = 'pause'; this.controls.setEnabled(false); this.ui.pauseMenu(); }
   resume(): void { this.userPaused = false; this.modalName = null; this.building = null; this.ui.closeModal(); this.controls.setEnabled(true); }
   /** Leave with progress kept; the mission can be continued from the last checkpoint. */
   exitMission(): void { this.mission?.sync(); this.leaveMission(); this.go('home'); }
   exitResults(): void { this.leaveMission(); this.go('home'); }
+
+  /** Several falls in the same place: offer easier movement. The maths is not changed. */
+  private offerHelp(): void { this.falls.asked = true; this.falls.n = 0; this.modalName = 'help'; this.controls.setEnabled(false); this.ui.help(); }
+  acceptHelp(): void {
+    this.mission!.sync(); this.change({ assist: true, autoJump: true });
+    this.openMission(); // same course and checkpoint, rebuilt with wider, slower platforms
+    this.falls.asked = true;
+  }
 
   // ------------------------------------------------------------------ puzzles
   act(): void {
@@ -149,7 +161,7 @@ export class App {
   }
   hint(): void {
     const m = this.mission; if (!m?.current || (!this.playing && this.modalName !== 'bridge')) return;
-    m.hint(); const back = this.modalName === 'bridge';
+    m.hint(); const back = this.hintOverBridge = this.modalName === 'bridge';
     this.modalName = 'hint'; this.controls.setEnabled(false); this.ui.hint(m.current, back);
   }
   closeHint(toBridge: boolean): void {
@@ -184,7 +196,7 @@ export class App {
   }
   /** Clear the panel for a moment so the pieces can be seen landing in the gap. */
   private watchBridge(then: () => void): void {
-    const m = this.mission; this.ui.closeModal(); this.modalName = 'testing'; this.watching = 2.6; this.afterWatch = () => { if (this.mission === m) then(); };
+    const m = this.mission; this.ui.closeModal(); this.modalName = 'testing'; this.watching = 2.6; this.afterWatch = () => { const p = this.pauseAfter; this.pauseAfter = false; if (this.mission !== m) return; then(); if (p) this.pause(); };
   }
   private watching = 0; private afterWatch: () => void = () => {};
   /** Worked example closed: a new, gentler question of the same kind. */
@@ -224,15 +236,17 @@ export class App {
   };
 
   private tick(): void {
-    const m = this.mission!, w = m.world, c = this.controls.read(), a = this.stage.viewYaw;
-    w.step({ x: Math.cos(a) * c.x + Math.sin(a) * c.y, z: Math.sin(a) * c.x - Math.cos(a) * c.y, jumpPressed: this.controls.takeJump(), jumpHeld: c.jumpHeld });
+    const m = this.mission!, w = m.world, c = this.controls.read(), a = this.stage.viewYaw, jump = this.controls.takeJump();
+    w.step({ x: Math.cos(a) * c.x + Math.sin(a) * c.y, z: Math.sin(a) * c.x - Math.cos(a) * c.y, jumpPressed: jump, jumpHeld: c.jumpHeld });
     for (const e of w.events.splice(0)) {
       if (e.type === 'land') { this.stage.hero.land(e.speed); if (e.speed > 5) { this.sfx.play('land'); const p = w.player; this.stage.burst(p.x, p.y + 0.1, p.z, 5, ['#fff3d6', '#e6ce9c'], 1.6, 1); } }
       else if (e.type === 'crystal') { this.sfx.play('crystal'); this.stage.gemTaken(e.id); }
       else if (e.type === 'checkpoint') { m.sync(); this.sfx.play('checkpoint'); const k = w.level.checkpoints[e.id]; this.stage.burst(k.x, k.y + 0.3, k.z, 14, ['#5ff5e2', '#ffffff'], 3, 3); }
+      else if (e.type === 'fall') { if (this.falls.at !== w.checkpoint) { this.falls.at = w.checkpoint; this.falls.n = 0; } this.falls.n++; }
+      else if (e.type === 'rescued') { this.stage.cut(); if (this.falls.n >= 3 && !this.falls.asked && !(this.save.settings.assist && this.save.settings.autoJump)) this.offerHelp(); }
       else if (e.type === 'passed') { m.passed(e.station); this.ui.question(null); }
       else if (e.type === 'jump' || e.type === 'spring' || e.type === 'bump' || e.type === 'glide') this.sfx.play(e.type);
-      else if (e.type === 'portal') { this.sfx.play('portal'); this.endTimer = 1.1; this.stage.burst(w.player.x, w.player.y + 1, w.player.z, 40, ['#5ff5e2', '#F6B749', '#ffffff'], 6, 3); }
+      else if (e.type === 'portal') { this.sfx.play('portal'); this.endTimer = 3.2; this.stage.burst(w.player.x, w.player.y + 1, w.player.z, 40, ['#5ff5e2', '#F6B749', '#ffffff'], 6, 3); }
     }
     if (this.solvedNote > 0) this.solvedNote -= STEP;
     const s = w.activeStation();
@@ -242,7 +256,11 @@ export class App {
       else if (m.current?.station.id === s.id) this.ui.questionVisible(true);
     } else if (m.current) this.ui.questionVisible(false);
     if (this.solvedNote <= 0 && !m.current) this.ui.question(null);
-    if (this.endTimer > 0 && (this.endTimer -= STEP) <= 0) this.finish();
+    if (this.endTimer > 0) {
+      const was = this.endTimer, P = w.level.portal; this.endTimer = jump ? 0 : was - STEP; // jump skips ahead
+      for (const t of [2.4, 1.5]) if (was > t && this.endTimer <= t) this.stage.burst(P.x, P.y + 3, P.z, 34, ['#5ff5e2', '#F6B749', '#ffffff', '#c3a6ff'], 6.5, 3);
+      if (this.endTimer <= 0) this.finish();
+    }
   }
   private finish(): void {
     const m = this.mission!; m.sync();
@@ -253,6 +271,7 @@ export class App {
     this.go('results');
   }
   private tipFor(w: World): string | null {
+    if (w.finished) return 'You did it! The energy core is glowing again.';
     const p = w.player, t = w.level.tips.find((q) => Math.hypot(q.x - p.x, q.z - p.z) < q.r);
     if (!t || p.rescue > 0) return null;
     const touch = this.controls.touchSeen || matchMedia('(pointer: coarse)').matches;
@@ -262,7 +281,7 @@ export class App {
   resize(): void {
     const w = this.canvas.clientWidth || innerWidth, hh = this.canvas.clientHeight || innerHeight;
     const portrait = hh > w * 1.02 && w < 1100;
-    if (portrait !== this.portrait) { this.portrait = portrait; this.controls?.clear(); this.ui.turnPrompt(portrait); if (portrait && this.screen === 'play' && !this.modalName) this.pause(); }
+    if (portrait !== this.portrait) { this.portrait = portrait; this.controls?.clear(); this.ui.turnPrompt(portrait); if (portrait && this.screen === 'play') this.pause(); }
     this.stage.resize(w, hh, devicePixelRatio || 1); this.idle = 1; // draw straight away
   }
   /** Test build only: used by testhooks for screenshots of later areas. */

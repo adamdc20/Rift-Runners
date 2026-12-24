@@ -24,8 +24,23 @@ export function icon(name: string): SVGSVGElement {
   s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', `ico ico-${name}`); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', PATHS[name] ?? ''); s.append(p);
   return s;
 }
+/** Browsers send no `click` for a second finger while a thumb is on the stick, so that finger is handled here. */
+export function tap(on: () => void): Record<string, EventListener> {
+  let down = -1, done = -1e9;
+  return {
+    pointerdown: (e) => { const p = e as PointerEvent; if (p.pointerType === 'touch' && !p.isPrimary) down = p.pointerId; },
+    pointerup: (e) => {
+      const p = e as PointerEvent; if (p.pointerId !== down) return; down = -1;
+      const b = e.currentTarget as HTMLButtonElement, r = b.getBoundingClientRect();
+      if (b.disabled || p.clientX < r.left || p.clientX > r.right || p.clientY < r.top || p.clientY > r.bottom) return;
+      done = performance.now(); on();
+    },
+    pointercancel: () => { down = -1; },
+    click: () => { if (performance.now() - done > 500) on(); },
+  };
+}
 /** A labelled button. Always has text or an aria-label. */
 export function btn(cls: string, label: string, ico: string | null, on: () => void, o: { iconAfter?: boolean; iconOnly?: boolean; id?: string; pressed?: boolean; disabled?: boolean } = {}): HTMLButtonElement {
   const t = o.iconOnly ? null : h('span', {}, label), i = ico ? icon(ico) : null;
-  return h('button', { type: 'button', class: `btn ${cls}`, 'data-id': o.id, 'aria-label': o.iconOnly ? label : undefined, 'aria-pressed': o.pressed === undefined ? undefined : String(o.pressed), disabled: o.disabled, on: { click: () => on() } }, ...(o.iconAfter ? [t, i] : [i, t]));
+  return h('button', { type: 'button', class: `btn ${cls}`, 'data-id': o.id, 'aria-label': o.iconOnly ? label : undefined, 'aria-pressed': o.pressed === undefined ? undefined : String(o.pressed), disabled: o.disabled, on: tap(on) }, ...(o.iconAfter ? [t, i] : [i, t]));
 }

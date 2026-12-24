@@ -226,6 +226,7 @@ export function buildLevel(seed: number, opt: LevelOptions): Level {
       l1.move = { x: 0, y: 2, z: 0, period: 7 * slow, phase: 0 };
       node(-0.6, 0); node(4.4, 0, 0, { wait: l1.id });
       disc('pillar', 9.6, 0, 3.8, 2.2, 9); node(9.6, 0, 3.8, { ride: true }); gem(9.6, 0, 3.8);
+      { const save = [cx, cy, cz]; advance(9.6, 3.8); checkpoint(0); [cx, cy, cz] = save as [number, number, number]; } // no second wait for the lift
       const s = rnd() < 0.5 ? 1 : -1;
       disc('pillar', 13.7, s * 2, 4.6, 1.5 * wide, 9); node(13.7, s * 2, 4.6); gem(13.7, s * 2, 4.6);
       disc('pillar', 17.8, -s * 1.4, 5, 1.5 * wide, 9); node(17.8, -s * 1.4, 5); gem(17.8, -s * 1.4, 5);
@@ -391,8 +392,8 @@ export function buildLevel(seed: number, opt: LevelOptions): Level {
   advance(32.4, 1.4);
   L.plan.push('arrival');
 
-  const mechanics: Mechanic[] = ['paths', 'gate', 'bridge', fourth, fifth];
-  const rounds = [1, 2, 1, fourth === 'gate' ? 2 : 1, fifth === 'gate' ? 2 : 1];
+  const mechanics: Mechanic[] = ['paths', ...(seed % 2 ? ['gate', 'bridge'] : ['bridge', 'gate']) as Mechanic[], fourth, fifth];
+  const rounds = mechanics.map((m) => (m === 'gate' ? 2 : 1));
   mechanics.forEach((m, e) => {
     L.plan.push(m);
     encounters[m](e, rounds[e]);

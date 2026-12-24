@@ -126,6 +126,9 @@ export class World {
     return best;
   }
 
+  /** A gateway that is still shut, with no long way round opened yet. */
+  sealed(s: Station): boolean { const st = this.states[s.id]; return s.gateId >= 0 && !st.detour && (st.phase === 'waiting' || st.phase === 'open'); }
+
   openQuestion(id: number): void { const st = this.states[id]; if (st.phase === 'waiting') st.phase = 'open'; }
 
   wrong(id: number, option: number): void {
@@ -259,6 +262,12 @@ export class World {
     const p = this.player;
     const nx = p.x + p.vx * dt, nz = p.z + p.vz * dt;
     p.x = nx; p.z = nz;
+    // An unsolved gateway is sealed all the way across, so nobody can glide round the wall and miss the puzzle.
+    for (const s of this.level.stations) {
+      if (!this.sealed(s)) continue;
+      const g = this.level.solids[s.gateId], dx = Math.sin(s.a), dz = -Math.cos(s.a), f = (p.x - g.x) * dx + (p.z - g.z) * dz + 0.7;
+      if (f > 0 && f < 1.2 && Math.abs((p.x - g.x) * dz - (p.z - g.z) * dx) < 24) { p.x -= f * dx; p.z -= f * dz; }
+    }
     const lift = p.grounded ? 0.5 : p.vy <= 0 ? 1 : 0.3; // step up / ledge help
     for (const s of this.level.solids) {
       if (!s.on || s.y - p.y < 0.02 || s.y - s.h > p.y + HEIGHT || !this.over(s, p.x, p.z, RADIUS)) continue;

@@ -45,4 +45,19 @@ describe('level rules', () => {
     expect(w.got.size).toBe(2);
     expect(BRIDGE_SPAN).toBeGreaterThan(12);
   });
+  it('an unsolved gateway cannot be walked, jumped or glided round, but opens after coaching', () => {
+    for (let seed = 1; seed <= 12; seed++) for (const s0 of new World(seed, { assist: false, autoJump: false }).level.stations.filter((q) => q.mechanic === 'gate')) {
+      for (const side of [-1, 1]) for (const start of [2, 6, 10, 13]) {
+        const w = new World(seed, { assist: false, autoJump: false }), s = w.level.stations[s0.id], g = w.level.solids[s.gateId], R = [Math.cos(s.a), Math.sin(s.a)], F = [Math.sin(s.a), -Math.cos(s.a)];
+        w.checkpoint = s.exitCheckpoint - 1; w.place(); w.openQuestion(s.id);
+        w.player.x = s.x + F[0] * start + R[0] * side * 6; w.player.z = s.z + F[1] * start + R[1] * side * 6; let best = -99;
+        for (let k = 0; k < 260; k++) { // out sideways over the rail, then forwards
+          const out = k < 45 ? 1 : 0; w.step({ x: out ? R[0] * side : F[0], z: out ? R[1] * side : F[1], jumpPressed: w.player.grounded && k % 3 === 0, jumpHeld: true });
+          best = Math.max(best, (w.player.x - g.x) * F[0] + (w.player.z - g.z) * F[1]); expect(w.states[s.id].phase).not.toBe('passed');
+        }
+        expect(best, `seed ${seed} side ${side} from ${start}`).toBeLessThan(0);
+        expect(w.sealed(s)).toBe(true); w.openDetour(s.id); expect(w.sealed(s)).toBe(false);
+      }
+    }
+  });
 });

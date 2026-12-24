@@ -39,19 +39,21 @@ export async function touchDriver(p) {
   const cdp = await p.context().newCDPSession(p), v = p.viewportSize(), O = { x: 108, y: v.height - 94 }, J = { x: v.width - 80, y: v.height - 80 };
   let stick = null, jump = false; const pts = () => [...(stick ? [{ ...stick, id: 1 }] : []), ...(jump ? [{ ...J, id: 2 }] : [])];
   const send = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
-  // Lifting one of two thumbs is a move event that leaves that point out; touchEnd always lifts both.
-  const lift = () => (pts().length ? send('touchMove', pts()) : send('touchEnd', []));
+  // Chromium lifts exactly the points named in touchEnd (checked with pointer events), or all if none are named.
+  const S = () => ({ ...stick, id: 1 }), B = { ...J, id: 2 };
   return {
     multi: 0,
     async drive(a) {
       const want = Math.hypot(a.x, a.y) > 0.05;
       if (want && !stick) { stick = { ...O }; await send('touchStart', pts()); }
       if (want) { stick = { x: O.x + a.x * 48, y: O.y - a.y * 48 }; await send('touchMove', pts()); }
-      if (!want && stick) { stick = null; await lift(); }
-      if (a.jump && jump) { jump = false; await lift(); }
+      if (!want && stick) { const q = S(); stick = null; await send('touchEnd', jump ? [q] : []); }
+      if (a.jump && jump) { jump = false; await send('touchEnd', stick ? [B] : []); }
       if (a.jump && !jump) { jump = true; await send('touchStart', pts()); if (stick) this.multi++; }
-      else if (!a.hold && !a.jump && jump) { jump = false; await lift(); }
+      else if (!a.hold && !a.jump && jump) { jump = false; await send('touchEnd', stick ? [B] : []); }
     },
+    /** Tap a button with the other thumb while the stick is still held. */
+    async tapWhileSteering(sel) { const r = await (await p.$(sel)).boundingBox(), T = { x: r.x + r.width / 2, y: r.y + r.height / 2, id: 3 }; if (!stick) { stick = { x: O.x, y: O.y }; await send('touchStart', pts()); } await send('touchStart', [...pts(), T]); await p.waitForTimeout(60); await send('touchEnd', [T]); },
     async act() { await this.release(); const b = await p.$('#action.on'); if (b) { const r = await b.boundingBox(); if (r) await p.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); } },
     async release() { if (!stick && !jump) return; stick = null; jump = false; await send('touchEnd', []); },
     async cancel() { if (!stick && !jump) return; stick = null; jump = false; await send('touchCancel', []); },
@@ -86,6 +88,7 @@ export async function playThrough(g, driver, { plan = () => 'right', onEvent = a
         await onEvent('bridge', s.q); await click(p, 'test'); await p.waitForTimeout(900); await onEvent(what === 'wrong' ? 'bridge-wrong' : 'bridge-built', s.q); continue;
       }
     }
+    if (s.modal === 'help') { await onEvent('help', s.q); await click(p, 'help-no'); continue; }
     if (s.modal) { await onEvent('modal-' + s.modal, s.q); await p.waitForTimeout(100); continue; }
     if (s.a?.act) { await driver.act(); await driver.release(); await p.waitForTimeout(120); await onEvent('acted', s.q); continue; }
     if (s.a) await driver.drive(s.a);
