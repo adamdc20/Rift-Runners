@@ -139,7 +139,7 @@ export function buildLevel(seed: number, opt: LevelOptions): Level {
     L.decor.push({ kind, ...at(f, r, u), a: a + turn, s, v: rnd() });
   };
   const node = (f: number, r: number, u = 0, n: Partial<Node> = {}) => {
-    L.nodes.push({ ...at(f, r, u), a, dist: 7.4, high: 3.9, ...n });
+    L.nodes.push({ ...at(f, r, u), a, dist: 6.2, high: 3.1, ...n });
   };
   const gem = (f: number, r: number, u: number) => { L.crystals.push({ id: L.crystals.length, ...at(f, r, u + 0.95) }); };
   const checkpoint = (f: number, r = 0) => {
@@ -273,8 +273,8 @@ export function buildLevel(seed: number, opt: LevelOptions): Level {
       const st = stationBase(e, 'paths', rounds, 9, 13.5);
       st.sign = at(20.5, 0, 6.6);
       decor('signArch', 20.5, 0, -1, 1);
-      node(2.6, 0, 0, { dist: 9.6, high: 5.4 });
-      node(7.6, 0, 0, { dist: 10.4, high: 5.6, station: st.id });
+      node(2.6, 0, 0, { dist: 8, high: 4.3 });
+      node(7.6, 0, 0, { dist: 8.6, high: 4.5, station: st.id });
       // Retry garden underneath.
       box('garden', 14, 0, -RETRY_DROP - 0.35, 10, 4.6, 3);
       for (const r of [-9, 9]) { decor('tree', 12, r, -RETRY_DROP - 0.35, 0.8); decor('flowers', 16.5, r, -RETRY_DROP - 0.35, 1); }
@@ -318,8 +318,8 @@ export function buildLevel(seed: number, opt: LevelOptions): Level {
         box('pedestal', 9.4 + Math.abs(r) * 0.15, r, 0.55, 0.62, 0.62, 0.55, { station: st.id });
         st.spots.push({ ...at(9.4 + Math.abs(r) * 0.15, r, 0.55), r: 1.75 });
       });
-      node(2.4, 0, 0, { dist: 8.6, high: 4.6 });
-      node(6.4, 0, 0, { dist: 9, high: 4.8, station: st.id });
+      node(2.4, 0, 0, { dist: 7.4, high: 3.7 });
+      node(6.4, 0, 0, { dist: 7.8, high: 3.8, station: st.id });
       // Shortcut straight on.
       box('step', 20.4, 0, 0, 1.7, 2.5, 0.8);
       gem(19.4, 0, 0); gem(21, 0, 0);

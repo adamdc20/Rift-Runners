@@ -89,13 +89,14 @@ export function missingAmount(has: number, need: number, slip: number, scale = 1
   const w = (n: number, why: string, say: string): Wrong => wrong(rat(n, scale), why, say);
   return {
     sign: full.length <= 16 ? full : `${s(need)} − ${s(has)}`,
-    prompt: `The robot needs ${s(need)} units of energy. It has ${s(has)} units. How many more units does it need?`,
+    prompt: `The robot needs ${s(need)} ${need === scale ? 'unit' : 'units'} of energy. It has ${s(has)} ${has === scale ? 'unit' : 'units'}. How many more units does it need?`,
     answer: rat(ans, scale), show,
     battery: { need: s(need), held: s(has), unit: 'units', fill: has / need },
     wrongs: [
       w(ans + slip, 'Counted one step too many when bridging', `Close! Check each jump again. ${check}`),
       ...(ans > slip ? [w(ans - slip, 'Counted one step too few when bridging', `Close! Check each jump again. ${check}`)] : []),
       ...(digitwise !== ans ? [w(digitwise, 'Took the smaller digit from the larger in each column', `Try counting up instead of taking away each digit. ${check}`)] : []),
+      ...(gaps.length > 1 ? [w(ans - gaps[0], 'Left out the first jump', `Did you count every jump? The first jump is from ${s(has)} to ${s(stops[1])}.`)] : []),
       w(need + has, 'Added the two amounts', `You added the two amounts. The robot already has ${s(has)}. Find what is missing.`),
       ...(Math.abs(has - ans) > slip ? [w(has, 'Gave the amount already held', 'That is how much the robot has now. Find how much is missing.')] : []),
     ],
@@ -127,11 +128,12 @@ export function fractionOf(n: number, d: number, whole: number, fill = false): C
       ]
     : [
         wrong(whole - d, 'Took away the denominator', `The ${d} means ${d} equal parts. Try dividing instead of taking away.`),
-        wrong(part + unit, 'Used one part too many', `The bottom number is ${d}. Share ${int(whole)} into ${d} equal parts, then check how many parts you need.`),
+        wrong(part + unit, 'Used one part too many', part + unit === whole ? `That is the full battery. The robot only needs ${f} of it.` : `The bottom number is ${d}. Share ${int(whole)} into ${d} equal parts, then check how many parts you need.`),
         ...(n > 1
           ? [wrong(unit, 'Forgot to multiply by the numerator', `That is just one part. The top number says you need ${n} parts.`),
              wrong(whole / d * (d - n), 'Found the other part of the whole', `Check the top number. It tells you how many parts to use.`)]
           : [wrong(unit + 2, 'Division fact slip', `Check your sharing. ${d} equal parts should make ${int(whole)}.`),
+             ...(unit > 4 ? [wrong(unit - 2, 'Division fact slip', `Check your sharing. ${d} equal parts should make ${int(whole)}.`)] : []),
              ...(unit > 3 ? [wrong(unit - 1, 'Division fact slip', `Check your sharing. ${d} equal parts should make ${int(whole)}.`)] : [])]),
       ];
   const divide = `${int(whole)} ÷ ${d} = ${int(unit)}`;
@@ -185,7 +187,8 @@ export function percentOf(p: number, whole: number, fill = false): ChoiceDraft {
         ...(whole % p === 0 && p !== 10 ? [wrong(whole / p, 'Divided by the percentage', `${p}% does not mean divide by ${p}. ${p === 50 ? 'Think of a half.' : p === 25 ? 'Think of a quarter.' : 'Try finding 10% first.'}`)] : []),
         wrong(whole - p, 'Took the percentage away as if it were units', `${p}% is not ${p} units. It means ${p} parts out of every 100.`),
         ...(p !== 50 ? [wrong(whole - part, 'Found the rest instead of the part', 'That is the rest of the battery. Which part does the question ask for?')] : []),
-        wrong(part + whole / 10, 'Used 10% too much', `Check how you made ${p}%. Did you use the right number of 10% parts?`),
+        wrong(part + whole / 10, 'Used 10% too much', p % 25 === 0 ? `Check your halving. Two halves should make ${W}.` : `Check how you made ${p}%. Did you use the right number of 10% parts?`),
+        ...(part > whole / 10 ? [wrong(part - whole / 10, 'Used 10% too little', p % 25 === 0 ? `Check your halving. Two halves should make ${W}.` : `Check how you made ${p}%. Did you use the right number of 10% parts?`)] : []),
         ...(p > 10 && p !== 50 ? [wrong(whole / 10, 'Found 10% only', `That is 10%. Now use it to make ${p}%.`)] : []),
       ];
   return {
@@ -194,9 +197,9 @@ export function percentOf(p: number, whole: number, fill = false): ChoiceDraft {
       ? `A full battery holds ${W} units. The robot's battery is ${p}% full. How many more units will fill it up?`
       : `A full battery holds ${W} units. The robot needs ${p}% of a full battery. How many units is that?`,
     answer: rat(ans), wrongs,
-    hint: fill ? `First find ${p}% of ${W}. ${how} Last, take it away from ${W}.` : how,
+    hint: fill ? `${how} That is what the robot has. How much is missing?` : how,
     hintVisual: bar(fill ? `${p}%` : '?', fill ? '?' : 'the rest'),
-    explanation: fill ? `${work} That is what it has. ${W} − ${at(p)} = ${int(ans)}, so it needs ${int(ans)} more.` : work,
+    explanation: fill ? `${work} The robot has ${at(p)} units. ${W} − ${at(p)} = ${int(ans)}, so it needs ${int(ans)} more.` : work,
     explanationVisual: bar(at(p), int(whole - part)),
   };
 }

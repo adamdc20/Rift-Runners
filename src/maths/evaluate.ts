@@ -85,6 +85,6 @@ export function signHolds(sign: string, answer: string, value: Rational): boolea
   }
   const sides = sign.split('=');
   if (sides.length !== 2 || sign.split('?').length !== 2) return null;
-  const [l, r] = sides.map((s) => evaluate(s.replace('?', answer)));
+  const [l, r] = sides.map((s) => evaluate(s.replace(/\?%?/, answer)));
   return l && r ? eq(l, r) : null;
 }
