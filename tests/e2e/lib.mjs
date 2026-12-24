@@ -68,13 +68,27 @@ export function keyDriver(p) {
     async release() { for (const k of [...down]) await set(k, false); },
   };
 }
+/** Works out the answer from the words painted on the signs, without asking the game which one is right. */
+export function solveFromSigns(painted) {
+  const num = (t) => t.replace(/(\d+)\{(\d+)\/(\d+)\}/g, '($1+$2/$3)').replace(/\{(\d+)\/(\d+)\}/g, '($1/$2)').replace(/(\d),(?=\d{3})/g, '$1').replace(/([\d.]+)%/g, '($1/100)').replace(/ of /g, '*').replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/²/g, '**2').replace(/³/g, '**3');
+  let sum = num(painted.sum); if (!sum.includes('?')) sum = sum.includes('=') ? sum : `${sum} = ?`;
+  if (/[^\d\s+\-*/().=?]/.test(sum) || sum.split('=').length !== 2) return -1;
+  const fits = painted.answers.map((a, i) => { const v = num(a.text); if (/[^\d\s+\-*/().]/.test(v)) return -1; const [l, r] = sum.replace('?', `(${v})`).split('=').map((e) => Function(`return ${e}`)()); return Math.abs(l - r) < 1e-9 ? i : -1; }).filter((i) => i >= 0);
+  return fits.length === 1 ? fits[0] : -1;
+}
 /** Plays until results. `plan(question)` returns 'right' | 'wrong' | 'hint' for each decision. */
 export async function playThrough(g, driver, { plan = () => 'right', onEvent = async () => {}, limit = 150 } = {}) {
   const { p } = g, t0 = performance.now(); let lastKey = '';
-  const seen = new Set();
+  const seen = new Set(), signs = { checked: 0, solved: 0, wrong: [] };
   while ((performance.now() - t0) / 1000 < limit) {
-    const s = await p.evaluate((w) => { const s = window.__rr.state(); return { screen: s.screen, modal: s.modal, q: s.question, cp: s.checkpoint, a: s.screen === 'play' && !s.modal ? window.__rr.advise(w) : null }; }, lastKey);
-    if (s.screen === 'results') { await driver.release(); return { ok: true, seconds: (performance.now() - t0) / 1000 }; }
+    const s = await p.evaluate((w) => { const s = window.__rr.state(); return { screen: s.screen, modal: s.modal, q: s.question, painted: s.painted, act: document.querySelector('#action.on')?.textContent ?? '', cp: s.checkpoint, a: s.screen === 'play' && !s.modal ? window.__rr.advise(w) : null }; }, lastKey);
+    if (s.screen === 'results') { await driver.release(); return { ok: true, signs, seconds: (performance.now() - t0) / 1000 }; }
+    if (s.painted && s.q && !s.modal && !seen.has('signs' + s.q.id)) { // the right sign must stand over the right platform
+      seen.add('signs' + s.q.id); signs.checked++; const { answers, spots } = s.painted, i = solveFromSigns(s.painted);
+      if (i >= 0) signs.solved++; if (i >= 0 && i !== s.q.correct) signs.wrong.push(`${s.painted.sum}: signs say ${answers[i].text}`);
+      spots.forEach((q, k) => { const near = answers.map((a) => Math.hypot(a.x - q.x, a.z - q.z)); if (near.indexOf(Math.min(...near)) !== k || !answers[k].shown) signs.wrong.push(`${s.painted.sum}: sign ${k} misplaced`); });
+    }
+    if (s.painted && s.a?.act) { const t = await p.evaluate(() => { const w = window.__rr.app.mission, i = w.world.reachable(w.current.station); return { label: window.__rr.state().painted.answers[i]?.text, i }; }), said = (await p.textContent('#action')).replace(/[^\d]/g, ''); if (t.label && said && said !== t.label.replace(/[^\d]/g, '')) signs.wrong.push(`button says ${said}, sign says ${t.label}`); }
     if (s.q) {
       const what = plan(s.q);
       if (!seen.has(s.q.id)) { seen.add(s.q.id); await driver.release(); await onEvent('question', s.q); }

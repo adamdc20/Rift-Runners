@@ -24,6 +24,7 @@ try {
     }
   } });
   c.check('mission completed with touch only', r.ok, r.ok ? `${r.seconds.toFixed(0)} s of automated play` : JSON.stringify(r.state).slice(0, 600));
+  c.check('signs, button and platforms agree with the sum on screen', r.ok && r.signs.solved >= 3 && !r.signs.wrong.length, `${r.signs?.checked} checked, ${r.signs?.solved} worked out from the signs ${r.signs?.wrong.join('; ')}`);
   c.check('ran and jumped with two fingers at once', d.multi > 5, `${d.multi} times`);
   await p.waitForTimeout(1600); await shot('phone-13-results');
   const s = await st(), rs = s.save.skills, tot = Object.values(rs).reduce((a, k) => a + k.attempts, 0), ind = Object.values(rs).reduce((a, k) => a + k.independent, 0);

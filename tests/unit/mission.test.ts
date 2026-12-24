@@ -50,7 +50,7 @@ describe('mission rules', () => {
     let save = defaultSave(), lowered = 0, single = 0;
     for (let i = 1; i <= 6; i++) save = coachedMission(save, `c${i}`, i, (m) => {
       const r = m.save.mission!.results.at(-1)!, rec = m.save.skills[r.topic];
-      expect(r).toMatchObject({ outcome: 'coached', difficulty: m.save.mission!.asked[r.key].difficulty });
+      expect(r).toMatchObject({ outcome: 'coached', difficulty: rec.attempts <= 5 ? 2 : 1 });
       if (rec.attempts === 1) single++;
       if (rec.attempts === 5) lowered++;
       expect(rec.level, `${r.topic} after ${rec.attempts}`).toBe(rec.attempts < 5 ? 2 : 1);
@@ -79,5 +79,17 @@ describe('mission rules', () => {
   it('going past a puzzle is recorded as coached only if a worked example was shown', () => {
     const m = start(), s = first(m); m.ask(s); m.passed(s.id); expect(m.save.mission!.results).toHaveLength(0); expect(Object.keys(m.save.skills)).toHaveLength(0);
     const n = start(), t = first(n); n.ask(t); n.answer((good(n) + 1) % 3); n.answer((good(n) + 2) % 3); n.afterCoaching(); n.passed(t.id); expect(n.save.mission!.results.map((r) => r.outcome)).toEqual(['coached']);
+  });
+  it('the puzzle after a worked example is one step easier, without lowering the level it is judged by', () => {
+    const m = start(5), s = first(m); m.ask(s); for (const k of [1, 2]) m.answer((good(m) + k) % 3); m.afterCoaching(); m.answer(good(m));
+    const next = m.world.level.stations.find((q) => q.encounter === 1)!, c = m.ask(next); expect(m.save.mission!.asked[c.key].difficulty).toBe(1);
+    m.answer(good(m)); expect(m.save.skills[c.question.topic].level).toBe(2);
+    const again = m.ask(next).key; expect(m.save.mission!.asked[again].difficulty).toBe(2);
+  });
+  it('guessing earns clearly less than working it out', () => {
+    const total = (pick: (m: Mission, n: number) => number) => { let save = parseSave(null), n = 0; for (let k = 0; k < 10; k++) { const m = new Mission(newMission(save, `m${k}`, k + 1), () => {});
+      for (const s of m.world.level.stations) while (m.world.states[s.id].phase !== 'solved') { m.ask(s); if (s.mechanic === 'bridge') { if (n++ % 2 === 0 || pick === good2) m.current!.pieces = solveBridge(m.current!.question as BridgeQuestion)[0]; const r = m.testBridge(); if (r.kind === 'coach') m.afterCoaching(); continue; } let o = pick(m, n++); while (m.world.states[s.id].tried[o]) o = (o + 1) % 3; if (m.answer(o).kind === 'coach') m.afterCoaching(); }
+      save = awardMission(m.save, 0).save; } return save.xp; };
+    const good2 = (m: Mission) => good(m); expect(total((_m, n) => (n * 7 + (n >> 2)) % 3)).toBeLessThan(total(good2) * 0.85);
   });
 });

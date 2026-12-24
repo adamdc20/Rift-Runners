@@ -312,6 +312,10 @@ export class Stage {
   }
 
   // ------------------------------------------------------------------ puzzle visuals
+  /** What a station's signs say and where they stand, so tests can check what the player really sees. */
+  painted(id: number): { sum: string; answers: { text: string; x: number; z: number; shown: boolean }[] } | null {
+    const s = this.signs.get(id); return s ? { sum: s.q.text, answers: s.a.map((a) => ({ text: a.text, x: a.mesh.position.x, z: a.mesh.position.z, shown: a.mesh.visible })) } : null;
+  }
   showQuestion(c: Asked): void {
     const s = this.signs.get(c.station.id); if (!s) return;
     s.q.set(c.question.sign);

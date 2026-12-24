@@ -6,6 +6,7 @@ try {
   const d = keyDriver(p), ids = []; let n = 0;
   const r = await playThrough(g, d, { limit: 170, onEvent: async (e, q) => { if (e === 'question') { ids.push(q.id); await p.waitForTimeout(400); await shot(`desktop-02-q${++n}-${q.mechanic}`); } } });
   c.check('mission completed with keyboard', r.ok, r.ok ? `${r.seconds.toFixed(0)} s` : JSON.stringify(r.state).slice(0, 600));
+  c.check('signs, button and platforms agree with the sum on screen', r.ok && r.signs.solved >= 3 && !r.signs.wrong.length, `${r.signs?.checked} checked, ${r.signs?.solved} worked out from the signs ${r.signs?.wrong.join('; ')}`);
   await p.waitForTimeout(1500); await shot('desktop-03-results'); const s = await st();
   c.check('questions are Year 5', Object.values(s.save.skills).every((k) => k.year === 5)); c.check('all first try', Object.values(s.save.skills).every((k) => k.independent === k.attempts));
   const xp = s.save.xp; await p.evaluate(() => { window.__seed = 77; }); await click(p, 'again'); await p.waitForFunction(() => window.__rr.state().screen === 'play');

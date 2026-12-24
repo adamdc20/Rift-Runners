@@ -151,6 +151,8 @@ const EDGE: Record<SignStyle, string> = { plain: '#5ff5e2', wrong: '#8a97a5', ri
 export class Sign {
   readonly texture: THREE.CanvasTexture;
   readonly mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+  /** The words last painted on the sign. */
+  text = '';
   private c: HTMLCanvasElement; private g: CanvasRenderingContext2D; private key = '';
   constructor(w: number, h: number, private res = 160) {
     [this.c, this.g] = canvas(Math.round(w * res), Math.round(h * res));
@@ -158,7 +160,7 @@ export class Sign {
     this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: this.texture, transparent: true, fog: false, toneMapped: false }));
   }
   set(text: string, style: SignStyle = 'plain'): void {
-    const key = text + style; if (key === this.key) return; this.key = key;
+    const key = text + style; if (key === this.key) return; this.key = key; this.text = text;
     const { c, g } = this, W = c.width, H = c.height, e = this.res * 0.07, k = H * 0.24;
     g.clearRect(0, 0, W, H);
     const path = (i: number) => {

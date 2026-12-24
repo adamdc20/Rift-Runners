@@ -15,6 +15,7 @@ export function install(app: App): void {
         screen: app.screen, paused: app.paused, modal: app.modalName, time: w?.time ?? 0, finished: w?.finished ?? false, checkpoint: w?.checkpoint ?? -1,
         plan: w?.level.plan, player: w ? { ...w.player } : null, crystals: w?.got.size ?? 0, node: w?.nodeIndex, camYaw: app.stage.camYaw,
         question: c ? { id: c.question.id, key: c.key, mechanic: c.question.mechanic, sign: c.question.sign, prompt: c.question.prompt, misses: c.misses, correct: c.question.mechanic === 'bridge' ? -1 : (c.question as ChoiceQuestion).options.findIndex((o) => o.correct), solution: c.question.mechanic === 'bridge' ? solveBridge(c.question as BridgeQuestion)[0] : [] } : null,
+        painted: c && c.question.mechanic !== 'bridge' ? { ...app.stage.painted(c.station.id)!, spots: c.station.spots.map((q) => ({ x: q.x, z: q.z })) } : null,
         save: app.save, info: { calls: app.stage.renderer.info.render.calls, tris: app.stage.renderer.info.render.triangles, geos: app.stage.renderer.info.memory.geometries, tex: app.stage.renderer.info.memory.textures }, frameMs: app.stage.frameMs,
       };
     },

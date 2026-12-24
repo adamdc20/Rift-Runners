@@ -25,7 +25,8 @@ const START_LEVEL: Difficulty = 2;
 
 const XP_PER_LEVEL = 100;
 const XP_MISSION = 50;
-const XP_OUTCOME: Record<Outcome, number> = { independent: 10, hinted: 8, coached: 5 };
+// Thinking first must clearly beat guessing: a wrong guess is worth less than asking for nothing and working it out.
+const XP_OUTCOME: Record<Outcome, number> = { independent: 10, hinted: 5, coached: 2 };
 const XP_REVISIT = 5;
 
 // Bounds shared by the updaters and parseSave, so a save we write always reads back unchanged.
@@ -231,7 +232,7 @@ export function recordResult(s: SaveData, r: QuestionResult, year: Year): SaveDa
   const rec: SkillRecord = old
     ? { ...old, topicName, year }
     : {
-        topic: r.topic, topicName, year, level: r.difficulty, window: [], attempts: 0,
+        topic: r.topic, topicName, year, level: Math.max(r.difficulty, levelFor(s, r.topic)) as Difficulty, window: [], attempts: 0,
         independent: 0, hinted: 0, coached: 0, strongMissions: [], fresh: 0, revisit: false, independentStreak: 0,
       };
 
@@ -343,7 +344,7 @@ export function awardMission(s: SaveData, crystals: number): { save: SaveData; r
   add('Solved on your own', having('independent'), XP_OUTCOME.independent);
   add('Solved using a hint', having('hinted'), XP_OUTCOME.hinted);
   add('Kept going and learned how', having('coached'), XP_OUTCOME.coached);
-  add('Came back to a tricky topic', mission.results.filter((r) => r.revisit && r.outcome !== 'coached').length, XP_REVISIT);
+  add('Came back to a tricky topic', mission.results.filter((r) => r.revisit && r.outcome === 'independent').length, XP_REVISIT);
 
   const xpGained = lines.reduce((sum, l) => sum + l.xp, 0);
   const save: SaveData = {

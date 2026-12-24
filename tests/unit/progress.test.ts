@@ -226,9 +226,9 @@ describe('rewards', () => {
     s = recordResult(s, result('3', H, 2, { revisit: true }), 3);
     s = recordResult(s, result('4', C, 2, { revisit: true }), 3);
     const first = awardMission(s, 7);
-    expect(first.reward.xpGained).toBe(50 + 20 + 8 + 5 + 10);
+    expect(first.reward.xpGained).toBe(50 + 20 + 5 + 2 + 5);
     expect(first.reward.lines.reduce((n, l) => n + l.xp, 0)).toBe(first.reward.xpGained);
-    expect(first.save).toMatchObject({ xp: 93, missionsCompleted: 1, bestCrystals: 7, awarded: ['m1'] });
+    expect(first.save).toMatchObject({ xp: 82, missionsCompleted: 1, bestCrystals: 7, awarded: ['m1'] });
     expect(first.save.mission).toEqual(s.mission);
 
     // Also after a save and reload.

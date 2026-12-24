@@ -87,7 +87,10 @@ export class Mission {
       const topics = topicsFor(snap.year, station.mechanic);
       const used = Object.values(snap.asked).map((q) => q.topic);
       const pick = pickTopic(this.save, topics, used, rng(seed));
-      ask = { topic: pick.topic, revisit: pick.revisit, difficulty: levelFor(this.save, pick.topic), seed };
+      // Straight after a worked example, the next puzzle is one step easier, whatever its topic.
+      const last = snap.results[snap.results.length - 1], level = levelFor(this.save, pick.topic);
+      const ease = last?.outcome === 'coached' && this.save.settings.challenge !== 'stretch';
+      ask = { topic: pick.topic, revisit: pick.revisit, difficulty: (ease ? Math.max(1, level - 1) : level) as Difficulty, seed };
       this.update({ asked: { ...snap.asked, [key]: ask } });
     }
     // After coaching: the same idea, one step gentler, with new numbers.
@@ -162,7 +165,8 @@ export class Mission {
   private record(outcome: Outcome): void {
     const c = this.current!, q = c.question;
     // The level first asked, not the gentler retry after coaching, or coached answers would never count towards the level.
-    const difficulty = this.snap.asked[c.key].difficulty;
+    // Needing help with an eased question is evidence about the child's usual level too; solving one is not.
+    const asked = this.snap.asked[c.key].difficulty, difficulty = outcome === 'independent' ? asked : Math.max(asked, levelFor(this.save, q.topic)) as Difficulty;
     this.save = recordResult(this.save, { key: c.key, topic: q.topic, topicName: q.topicName, difficulty, outcome, revisit: c.revisit }, q.year);
     this.changed(this.save);
   }
