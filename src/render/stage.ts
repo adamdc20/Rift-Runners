@@ -18,6 +18,7 @@ const REST: HeroPose = { speed: 0, grounded: true, vy: 0, gliding: false, launch
 const DYNAMIC = new Set(['mover', 'lift', 'answer', 'path', 'detour', 'rift', 'gate']);
 const MAX_SPARKS = 160;
 
+const tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3();
 export class Stage {
   readonly renderer: THREE.WebGLRenderer;
   readonly camera = new THREE.PerspectiveCamera(55, 2, 0.1, 420);
@@ -400,7 +401,10 @@ export class Stage {
     this.robots.forEach((r) => r.update(dt, this.reducedMotion));
     // Signs that slip between the camera and the explorer fade away instead of filling the screen.
     const near = this.camera.position.distanceTo(h.position);
-    this.signs.forEach((s) => s.a.forEach((a) => { const d = this.camera.position.distanceTo(a.mesh.position); a.mesh.material.opacity = clamp((d - near * 0.45) / 1.6, 0, 1); }));
+    this.signs.forEach((s) => s.a.forEach((a) => { const d = this.camera.position.distanceTo(a.mesh.position); 
+      // A sign standing between the camera and the hero turns see-through.
+      let clear = 1; if (d < near && d > near * 0.4) { const u = tmpA.copy(a.mesh.position).project(this.camera), v = tmpB.set(p.x, p.y + 0.9, p.z).project(this.camera); clear = 0.42 + 0.58 * clamp(Math.max((Math.abs(u.x - v.x) - 0.09) / 0.06, (Math.abs(u.y - v.y) - 0.26) / 0.1), 0, 1); }
+      a.mesh.material.opacity = clamp((d - near * 0.45) / 1.6, 0, 1) * clear; }));
     // On phones the question card already shows the sum, so the sign behind it steps back.
     this.signs.forEach((s, id) => { const o = s.q.mesh.material, to = active?.id === id && this.camera.aspect > 1.6 ? 0 : 1; o.opacity += (to - o.opacity) * Math.min(1, dt * 6); s.q.mesh.visible = o.opacity > 0.03; });
     this.signs.forEach((s) => s.cells.forEach((c, i) => { c.rotation.y += dt; if (s.poof[i] > 0) c.scale.setScalar(Math.max(0.01, c.scale.x - dt * 3)); else c.scale.setScalar(Math.min(1, c.scale.x + dt * 3)); }));

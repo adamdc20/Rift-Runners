@@ -100,3 +100,4 @@ pre.notices { white-space:pre-wrap; font:400 12px/1.4 ui-monospace,monospace; -w
 @media (max-height:430px) { .result-card .btn-main { font-size:1.12em; min-height:46px; padding:.3em 1em; } .practise { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; } .dialog-body { gap:.5em; } .hud-right { gap:.4em; } }
 @media (max-height:430px) { #question.missed.sum .q-prompt { display:none; } #question { font-size:.95em; } }
 @media (max-height:430px) { .builder { gap:.35em; } .builder .q-feedback { font-size:.9em; padding:.2em .6em; } .dialog.bridge { padding:.5em 1em; gap:.4em; } .dialog.bridge .module { min-height:44px; } .dialog.bridge .btn-main { font-size:1.15em; min-height:46px; } .builder.missed .b-head h2 { font-size:1.2em; } }
+.settings .scroll { padding-bottom:1.8em; -webkit-mask-image:linear-gradient(#000 calc(100% - 1.8em),transparent); mask-image:linear-gradient(#000 calc(100% - 1.8em),transparent); }
