@@ -109,7 +109,7 @@ export interface TopicInfo { topic: string; topicName: string; year: Year; objec
  *   generate(req: { year: Year; mechanic: Mechanic; difficulty: Difficulty; seed: number; topic?: string }): Question
  *     - deterministic; validates its result; on an invalid item tries further derived seeds, then a hand-checked fallback.
  *   validateQuestion(q: Question): string[]            // problems; empty = valid
- *   checkBridge(q: BridgeQuestion, moduleIds: string[]): BridgeCheck
+ *   checkBridge(q: BridgeQuestion, moduleIds: string[], misses = 0): BridgeCheck   // the exact gap is given only when misses > 0
  *   solveBridge(q: BridgeQuestion): string[][]         // every valid multiset arrangement
  *   allTemplates(): { id: string; year: Year; topic: string; mechanic: Mechanic }[]
  */

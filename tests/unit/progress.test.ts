@@ -142,6 +142,45 @@ describe('confidence', () => {
     expect(confidence(rec)).toBe('growing');
   });
 
+  it('needs five fresh answers for the second strong window, not one added to an old window', () => {
+    let s = play(started(), Array(10).fill(I));
+    expect(s.skills[T]).toMatchObject({ level: 3, strongMissions: [1] });
+    s = play(nextMission(s, 'm2'), Array(4).fill(I));
+    expect(s.skills[T].window).toHaveLength(5);
+    expect(s.skills[T].strongMissions).toEqual([1]);
+    expect(confidence(s.skills[T])).toBe('growing');
+    // Fresh answers may be spread over several later missions, and survive a reload.
+    s = play(nextMission(parseSave(serialiseSave(s)), 'm3'), [I]);
+    expect(s.skills[T].strongMissions).toEqual([1, 3]);
+    expect(confidence(s.skills[T])).toBe('confident');
+  });
+
+  it('does not count strong windows at level 1', () => {
+    const s = play(play(started(), Array(5).fill(C)), Array(5).fill(I));
+    expect(s.skills[T]).toMatchObject({ level: 2, strongMissions: [] });
+    expect(confidence(s.skills[T])).toBe('practising');
+  });
+
+  it('starts again when the level drops', () => {
+    let s = play(started(), Array(5).fill(I));
+    expect(s.skills[T].strongMissions).toEqual([1]);
+    s = play(nextMission(s, 'm2'), Array(5).fill(H));
+    expect(s.skills[T]).toMatchObject({ level: 2, strongMissions: [], fresh: 0 });
+    s = play(nextMission(s, 'm3'), Array(5).fill(I));
+    expect(s.skills[T].strongMissions).toEqual([3]);
+    expect(confidence(s.skills[T])).toBe('growing');
+  });
+
+  it('reads older saves without the fresh count, dropping level 1 evidence', () => {
+    const s = play(started(), Array(5).fill(I));
+    const old = (level: number) => {
+      const { fresh: _, ...rec } = s.skills[T];
+      return parseSave(JSON.stringify({ ...s, skills: { [T]: { ...rec, level } } })).skills[T];
+    };
+    expect(old(3)).toMatchObject({ strongMissions: [1], fresh: 0 });
+    expect(old(1).strongMissions).toEqual([]);
+  });
+
   it('counts an answer recorded after the award as the same mission', () => {
     const s = awardMission(play(started(), Array(9).fill(I)), 0).save;
     expect(play(s, [I]).skills[T].strongMissions).toEqual([1]);
@@ -376,7 +415,7 @@ describe('save format', () => {
           key = choose(Object.keys(node));
         }
         if (rnd() < 0.2) delete node[key];
-        else node[key] = choose(junk);
+        else node[key] = structuredClone(choose(junk)); // a copy, so later edits cannot make a loop
         if (Object.keys(data).length === 0) break;
       }
       let raw = JSON.stringify(data);

@@ -222,10 +222,10 @@ export function buildLevel(seed: number, opt: LevelOptions): Level {
     /** Lift, broken column tops and a stone beam. */
     lifts() {
       tip(1, 0, 4, 'lift');
-      const l1 = disc('lift', 4.2, 0, 2.2, 1.9 * wide, 0.7);
-      l1.move = { x: 0, y: 2.2, z: 0, period: 6 * slow, phase: 0 };
-      node(-0.6, 0); node(4.2, 0, 0, { wait: l1.id });
-      disc('pillar', 9.6, 0, 4.2, 2, 9); node(9.6, 0, 4.2, { ride: true }); gem(9.6, 0, 4.2);
+      const l1 = disc('lift', 4.4, 0, 2, 2.3 * wide, 0.7);
+      l1.move = { x: 0, y: 2, z: 0, period: 7 * slow, phase: 0 };
+      node(-0.6, 0); node(4.4, 0, 0, { wait: l1.id });
+      disc('pillar', 9.6, 0, 3.8, 2.2, 9); node(9.6, 0, 3.8, { ride: true }); gem(9.6, 0, 3.8);
       const s = rnd() < 0.5 ? 1 : -1;
       disc('pillar', 13.7, s * 2, 4.6, 1.5 * wide, 9); node(13.7, s * 2, 4.6); gem(13.7, s * 2, 4.6);
       disc('pillar', 17.8, -s * 1.4, 5, 1.5 * wide, 9); node(17.8, -s * 1.4, 5); gem(17.8, -s * 1.4, 5);
@@ -237,17 +237,17 @@ export function buildLevel(seed: number, opt: LevelOptions): Level {
     riftTiles() {
       tip(1, 0, 4, 'rift');
       node(-0.6, 0);
-      const period = 4.4 * slow;
-      const steps: [number, number][] = [[4, 0], [8, 1.8], [12, 0], [16, -1.8], [20, 0]];
+      const period = 5 * slow;
+      const steps: [number, number][] = [[3.8, 0], [7.4, 1.4], [11.2, 0], [15, -1.4], [18.6, 0]];
       steps.forEach(([f, r], i) => {
         const fixed = i === 2;
         const t = fixed
           ? disc('island', f, r, i * 0.2, 1.9, 2.2)
-          : box('rift', f, r, i * 0.2, 1.5 * wide, 1.5 * wide, 0.45, { blink: { period, on: opt.assist ? 1 : 0.66, offset: i % 2 ? 0.5 : 0 } });
+          : box('rift', f, r, i * 0.2, 1.75 * wide, 1.75 * wide, 0.45, { blink: { period, on: opt.assist ? 1 : 0.72, offset: i % 2 ? 0.5 : 0 } });
         node(f, r, i * 0.2, fixed ? {} : { wait: t.id });
         gem(f, r, i * 0.2);
       });
-      advance(22.4, 0.9);
+      advance(20.8, 0.9);
       disc('garden', 4, 0, 0, 4, 3); node(4, 0, 0); greenery(5.6, 2.6);
       advance(8, 0);
     },

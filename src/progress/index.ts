@@ -110,12 +110,14 @@ function parseSkills(v: unknown, year: Year, missionsCompleted: number): Record<
     const independent = count(r.independent);
     const hinted = count(r.hinted);
     const coached = count(r.coached);
-    const strong = Array.isArray(r.strongMissions) ? r.strongMissions : [];
+    const level = pick(r.level, LEVELS, START_LEVEL);
+    // Level 1 is never strong evidence; older saves may have recorded it.
+    const strong = level > 1 && Array.isArray(r.strongMissions) ? r.strongMissions : [];
     out[topic] = {
       topic,
       topicName: typeof r.topicName === 'string' && r.topicName ? r.topicName.slice(0, MAX_NAME) : topic,
       year: pick(r.year, YEARS, year),
-      level: pick(r.level, LEVELS, START_LEVEL),
+      level,
       window: (Array.isArray(r.window) ? r.window : [])
         .filter((o): o is Outcome => oneOf(o, OUTCOMES)).slice(-WINDOW),
       attempts: independent + hinted + coached,
@@ -125,6 +127,7 @@ function parseSkills(v: unknown, year: Year, missionsCompleted: number): Record<
       // A mission that has not been reached yet cannot be evidence.
       strongMissions: [...new Set(strong)]
         .filter((m): m is number => isIndex(m, missionsCompleted + 1) && m > 0).slice(-MAX_STRONG),
+      fresh: Math.min(WINDOW, count(r.fresh)),
       revisit: bool(r.revisit, false),
       independentStreak: count(r.independentStreak),
     };
@@ -229,7 +232,7 @@ export function recordResult(s: SaveData, r: QuestionResult, year: Year): SaveDa
     ? { ...old, topicName, year }
     : {
         topic: r.topic, topicName, year, level: r.difficulty, window: [], attempts: 0,
-        independent: 0, hinted: 0, coached: 0, strongMissions: [], revisit: false, independentStreak: 0,
+        independent: 0, hinted: 0, coached: 0, strongMissions: [], fresh: 0, revisit: false, independentStreak: 0,
       };
 
   rec[r.outcome] = count(rec[r.outcome] + 1);
@@ -248,16 +251,22 @@ export function recordResult(s: SaveData, r: QuestionResult, year: Year): SaveDa
   }
   if (r.difficulty === rec.level) {
     rec.window = [...rec.window, r.outcome].slice(-WINDOW);
+    // An answer recorded after the award still belongs to the mission just finished.
+    const missionNo = s.missionsCompleted + (mission && s.awarded.includes(mission.missionId) ? 0 : 1);
+    const counted = rec.strongMissions.includes(missionNo);
+    rec.fresh = counted ? 0 : Math.min(WINDOW, rec.fresh + 1);
     if (rec.window.length === WINDOW) {
       const right = rec.window.filter((o) => o === 'independent').length;
-      if (right >= STRONG) {
-        // An answer recorded after the award still belongs to the mission just finished.
-        const missionNo = s.missionsCompleted + (mission && s.awarded.includes(mission.missionId) ? 0 : 1);
-        if (!rec.strongMissions.includes(missionNo)) {
-          rec.strongMissions = [...rec.strongMissions, missionNo].slice(-MAX_STRONG);
-        }
+      // After the first strong window, every answer in the next must come from a later mission.
+      if (right >= STRONG && rec.level >= 2 && !counted && (rec.strongMissions.length === 0 || rec.fresh === WINDOW)) {
+        rec.strongMissions = [...rec.strongMissions, missionNo].slice(-MAX_STRONG);
+        rec.fresh = 0;
       }
       const next = right >= STRONG ? Math.min(3, rec.level + 1) : right <= WEAK ? Math.max(1, rec.level - 1) : rec.level;
+      if (next < rec.level) {
+        rec.strongMissions = [];
+        rec.fresh = 0;
+      }
       if (next !== rec.level) {
         rec.level = next as Difficulty;
         rec.window = [];

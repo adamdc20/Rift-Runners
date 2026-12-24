@@ -28,8 +28,10 @@ export interface SkillRecord {
   independent: number;
   hinted: number;
   coached: number;
-  /** Mission counter values in which a strong window (4+ of 5) was achieved. */
+  /** Mission counter values in which a strong window (4+ of 5) was achieved at level 2 or 3. Cleared when the level drops. */
   strongMissions: number[];
+  /** Answers at the current level given in missions after the last strong one, max 5. A further strong window needs 5. */
+  fresh: number;
   /** Needs another look: set on a non-independent outcome, cleared after 2 independent successes in a row. */
   revisit: boolean;
   independentStreak: number;

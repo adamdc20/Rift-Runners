@@ -20,6 +20,8 @@ function timesHelp(a: number, b: number): { hint: string; work: string } {
   return { hint: `To multiply by 8, double ${b}. Double again, then double once more.`, work: `Double ${b} is ${2 * b}. Double ${2 * b} is ${4 * b}. Double ${4 * b} is ${p}. So 8 × ${b} = ${p}.` };
 }
 const timesDraft = (a: number, b: number, prompt: string) => {
+  // 3 × 3 and 4 × 2: one group too few is also a + b, so the feedback could not tell which mistake was made.
+  if ((a - 1) * b === a + b) return null;
   const h = timesHelp(a, b);
   return {
     sign: asSign(`${a} × ${b}`), prompt, answer: rat(a * b),
@@ -32,6 +34,8 @@ const timesDraft = (a: number, b: number, prompt: string) => {
 };
 const divideDraft = (n: number, a: number, prompt: string) => {
   const q = n / a, tens = n > 96;
+  // 6 ÷ 3 and 8 ÷ 4: a small slip is also n − a, so the feedback could not tell which mistake was made.
+  if (Math.abs(n - a - q) <= 2) return null;
   return {
     sign: asSign(`${n} ÷ ${a}`), prompt, answer: rat(q),
     wrongs: [

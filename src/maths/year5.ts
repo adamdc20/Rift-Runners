@@ -1,6 +1,6 @@
 import { asSign, bars, checkMissing, checkPercentOf, choice, fromPrompt, missingAmount, percentOf, steps, wrong } from './template';
 import type { Template, Wrong } from './template';
-import { add, dec, div, fr, int, mixed, mul, num, pct, rat, sub } from './rational';
+import { add, cmp, dec, div, fr, int, mixed, mul, num, pct, rat, sub } from './rational';
 import { bridge } from './bridge';
 import type { Rational } from './types';
 
@@ -54,14 +54,20 @@ export const year5: Template[] = [
     if (x.n % 10 === 0 || (over && by === 100 && d === 3 && x.n < 200)) return null;
     const ans = over ? div(x, rat(by)) : mul(x, rat(by));
     const op = over ? '÷' : '×', places = by === 10 ? '1 place' : by === 100 ? '2 places' : '3 places', way = over ? 'right' : 'left';
-    const say = `Check how many places the digits move when you ${over ? 'divide' : 'multiply'} by ${int(by)}.`;
+    const slip = (v: Rational): Wrong => {
+      const past = cmp(v, x) * (over ? -1 : 1), far = cmp(v, ans) * (over ? -1 : 1) > 0;
+      const doing = over ? 'Dividing' : 'Multiplying', size = over ? 'smaller' : 'bigger';
+      return past > 0
+        ? wrong(v, `Moved the digits too ${far ? 'many' : 'few'} places`, `${doing} by ${int(by)} does make it ${size}, but the digits ${far ? 'moved too far' : 'did not move far enough'}. How many zeros are in ${int(by)}?`)
+        : wrong(v, past ? 'Moved the digits the wrong way' : 'Did not move the digits', `${past ? `That is ${over ? 'bigger' : 'smaller'} than ${dec(x)}.` : 'That is the number you started with.'} ${doing} by ${int(by)} makes it ${size}. Which way should the digits move?`);
+    };
     return {
       sign: asSign(`${dec(x)} ${op} ${int(by)}`), prompt: `What is ${dec(x)} ${op} ${int(by)}?`, answer: ans, show: dec,
       wrongs: [
-        ...(1000 % div(ans, rat(10)).d === 0 ? [wrong(div(ans, rat(10)), 'Moved the digits the wrong number of places', say)] : []),
-        ...(1000 % div(ans, rat(100)).d === 0 ? [wrong(div(ans, rat(100)), 'Moved the digits the wrong number of places', say)] : []),
-        wrong(mul(ans, rat(100)), 'Moved the digits the wrong number of places', say),
-        wrong(mul(ans, rat(10)), 'Moved the digits the wrong number of places', say),
+        ...(1000 % div(ans, rat(10)).d === 0 ? [slip(div(ans, rat(10)))] : []),
+        ...(1000 % div(ans, rat(100)).d === 0 ? [slip(div(ans, rat(100)))] : []),
+        slip(mul(ans, rat(100))),
+        slip(mul(ans, rat(10))),
         ...(by === 10 && !over && x.d === 10 ? [wrong(rat(Math.floor(num(x)) * 100 + (x.n % 10), 10), 'Put a zero in the wrong place', 'Don\'t just write a zero. Move every digit to the left.')] : []),
       ],
       hint: `${over ? 'Dividing' : 'Multiplying'} by ${int(by)} moves every digit ${places} to the ${way}.`,
@@ -93,7 +99,7 @@ export const year5: Template[] = [
     const others = r.shuffle(range.filter((n) => !isPrime(n) && n % 2 && (d === 2 || n % 5))).slice(0, 2);
     return {
       sign: 'Which is prime?', prompt: 'Which of these numbers is a prime number?', answer: rat(p),
-      wrongs: others.map((n) => wrong(n, 'Thought an odd number must be prime', `${n} is odd, but it is in the ${smallFactor(n)} times table. A prime has only two factors.`)),
+      wrongs: others.map((n) => wrong(n, 'Thought an odd number must be prime', `${n} is odd, but ${n / smallFactor(n) > 12 ? `${smallFactor(n)} × ${n / smallFactor(n)} = ${n}` : `it is in the ${smallFactor(n)} times table`}. A prime has only two factors.`)),
       hint: 'A prime number has only two factors: 1 and itself. Test each number. Is it in the 3, 5 or 7 times table?',
       hintVisual: steps('Is it in the 3 times table?', 'Is it in the 5 times table?', 'Is it in the 7 times table?'),
       explanation: `The only factors of ${p} are 1 and ${p}, so it is prime. ${others.map((n) => `${n} = ${smallFactor(n)} × ${n / smallFactor(n)}`).join(' and ')}.`,

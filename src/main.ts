@@ -4,12 +4,23 @@ import '@fontsource/lexend/latin-800.css';
 import '@fontsource/lilita-one/latin-400.css';
 import './ui/style.css';
 import { App } from './app';
+import { createPlatform } from './platform';
 
-const app = new App(document.getElementById('view') as HTMLCanvasElement, document.getElementById('ui')!);
-void app.start();
+const platform = createPlatform(), root = document.getElementById('ui')!;
+let app: App | undefined;
+await platform.storage.init();
+try {
+  app = new App(document.getElementById('view') as HTMLCanvasElement, root, platform);
+  await app.start();
+} catch (e) {
+  console.error(e);
+  const p = document.createElement('p'); p.className = 'no-start';
+  p.textContent = 'Rift Runners needs 3D pictures, and this browser could not start them. Please ask a grown-up to update the browser or try another device.';
+  root.replaceChildren(p); document.body.classList.add('ready');
+}
 
 // Automation hooks exist only in the separate test build; this block is removed from the release bundle.
-if (import.meta.env.MODE === 'test') void import('./testhooks').then((m) => m.install(app));
+if (import.meta.env.MODE === 'test' && app) (await import('./testhooks')).install(app);
 
 // Offline support for the web version. A packaged iOS app already has every file on the device.
 if (import.meta.env.PROD && location.protocol === 'https:' && 'serviceWorker' in navigator) {

@@ -20,6 +20,8 @@ export interface Platform {
   };
   /** Live: false while saves are only being held in memory. */
   readonly storagePersistent: boolean;
+  /** Another tab changed or deleted the save, so this tab's copy is out of date. */
+  onExternalChange(cb: () => void): () => void;
   /** Page hidden or closing: save now. Can fire twice per interruption, so callbacks must be repeatable. */
   onSuspend(cb: () => void): () => void;
   /** Fires once after a suspend, when the page is visible again. Losing focus alone never leads to this. */
@@ -36,7 +38,7 @@ export interface Platform {
 export interface WindowLike {
   readonly localStorage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
   readonly document?: { readonly visibilityState: string; addEventListener(type: string, cb: () => void): void };
-  addEventListener(type: string, cb: () => void): void;
+  addEventListener(type: string, cb: (e?: unknown) => void): void;
   matchMedia?(query: string): { matches: boolean };
   readonly crypto?: { randomUUID?(): string; getRandomValues?(bytes: Uint8Array<ArrayBuffer>): unknown };
   readonly screen?: { readonly orientation?: unknown };
@@ -58,6 +60,8 @@ export function createPlatform(
   let memory: string | null = null;
   /** The device copy is out of date (a write or delete failed), so memory is the truth. */
   let memoryOnly = false;
+  /** What this tab last read from or wrote to the device. */
+  let known: string | null = null;
   let persistent = false;
 
   const device = () => {
@@ -92,19 +96,20 @@ export function createPlatform(
     init: () => Promise.resolve(),
     load() {
       if (!memoryOnly) {
-        attempt(() => { memory = device().getItem(SAVE_KEY); });
+        attempt(() => { memory = known = device().getItem(SAVE_KEY); });
         if (memory && !isReadable(memory)) backUp(memory);
       }
       return memory;
     },
     save(s) {
-      memory = s;
+      if (s === known && !memoryOnly) return persistent; // nothing new: never overwrite another tab's progress
+      memory = known = s;
       persistent = attempt(() => device().setItem(SAVE_KEY, s));
       memoryOnly = !persistent;
       return persistent;
     },
     clear() {
-      memory = null;
+      memory = known = null;
       const saveGone = attempt(() => device().removeItem(SAVE_KEY));
       const backupGone = attempt(() => device().removeItem(BACKUP_KEY));
       memoryOnly = !(saveGone && backupGone);
@@ -122,6 +127,7 @@ export function createPlatform(
   const suspendCbs = new Set<() => void>();
   const resumeCbs = new Set<() => void>();
   const blurCbs = new Set<() => void>();
+  const externalCbs = new Set<() => void>();
   let suspended = false;
 
   const run = (cbs: Set<() => void>) => {
@@ -139,9 +145,15 @@ export function createPlatform(
     suspended = true;
     run(suspendCbs);
   };
+  const checkOutside = () => {
+    if (memoryOnly) return;
+    let now = known;
+    if (attempt(() => { now = device().getItem(SAVE_KEY); }) && now !== known) run(externalCbs);
+  };
   const resume = () => {
     if (!suspended || hidden()) return;
     suspended = false;
+    checkOutside(); // a frozen tab may have missed the event
     run(resumeCbs);
   };
   const subscribe = (cbs: Set<() => void>, cb: () => void) => {
@@ -152,6 +164,7 @@ export function createPlatform(
 
   win?.document?.addEventListener('visibilitychange', () => (hidden() ? suspend() : resume()));
   win?.addEventListener('pagehide', suspend);
+  win?.addEventListener('storage', checkOutside);
   win?.addEventListener('blur', () => run(blurCbs));
   win?.addEventListener('pageshow', resume);
   win?.addEventListener('focus', resume);
@@ -159,6 +172,7 @@ export function createPlatform(
   return {
     storage,
     get storagePersistent() { return persistent; },
+    onExternalChange: (cb) => subscribe(externalCbs, cb),
     onSuspend: (cb) => subscribe(suspendCbs, cb),
     onResume: (cb) => subscribe(resumeCbs, cb),
     onBlur: (cb) => subscribe(blurCbs, cb),

@@ -243,10 +243,95 @@ describe('checkBridge messages', () => {
     expect(c.reason).toBe(reason); expect(c.ok).toBe(!reason);
   });
   it('shows the running total and the difference', () => {
-    expect(checkBridge(base, ['a', 'b']).message).toBe('2 + 4 = 6 m. It needs 6 m more to reach 12 m.');
-    expect(checkBridge(base, ['d', 'd']).message).toContain('4 m too long');
+    expect(checkBridge(base, ['a', 'b'], 1).message).toBe('2 + 4 = 6 m. It needs 6 m more to reach 12 m.');
+    expect(checkBridge(base, ['d', 'd'], 1).message).toContain('That is 4 m too long.');
     expect(checkBridge(base, ['a', 'a', 'a', 'a']).message).toContain('swap one for a longer piece');
     expect(checkBridge(base, ['a', 'b'])).toMatchObject({ total: { n: 6, d: 1 }, totalLabel: '6 m', ratio: 0.5 });
     expect(checkBridge(base, ['nonsense']).reason).toBe('empty');
+  });
+  it('leaves the subtraction to the child on the first miss', () => {
+    expect(checkBridge(base, ['c']).message).toBe('Your bridge is 6 m long. The bridge needs to be 12 m. How much more do you need?');
+    expect(checkBridge(base, ['d', 'd']).message).toBe('8 + 8 = 16 m. The bridge needs to be 12 m. How much too long is yours? Take a piece away or swap one for a shorter piece.');
+  });
+});
+
+describe('feedback fits the mistake', () => {
+  const choices = (year: Year, mechanic: Mechanic, topic: string, d: Difficulty): ChoiceQuestion[] => sample({ year, mechanic, topic }, d) as ChoiceQuestion[];
+  const nums = (q: Question): number[] => (q.prompt.match(/[\d,]*\d(\.\d+)?/g) ?? []).map((s) => Number(s.replace(/,/g, '')));
+  const wrongs = (q: ChoiceQuestion) => q.options.filter((o) => !o.correct);
+  /** Fails if no sampled question reached the case being tested. */
+  const some = (n: number): void => expect(n).toBeGreaterThan(0);
+
+  it('says "added" when both amounts were added, never "each digit"', () => {
+    let n = 0;
+    for (const [year, topic] of [[3, 'y3-add-subtract'], [4, 'y4-add-subtract'], [5, 'y5-mental'], [5, 'y5-decimals']] as const) for (const d of LEVELS)
+      for (const q of choices(year, 'gate', topic, d)) for (const o of wrongs(q)) {
+        const [need, has] = nums(q);
+        if (Math.abs(val(o.value) - need - has) < 1e-9) { n++; expect(o.feedback, q.id).toContain('You added the two amounts'); }
+        if (Math.abs(val(o.value) - has) < 1e-9) expect(o.feedback, q.id).not.toContain('each digit');
+      }
+    some(n);
+  });
+  it('credits the brackets when only the next step was wrong', () => {
+    let n = 0;
+    for (const q of choices(6, 'paths', 'y6-order', 3)) {
+      const m = /(\d+) \+ (\d+) × \((\d+) − (\d+)\)/.exec(q.prompt); if (!m) continue;
+      const [a, b, x, c] = m.slice(1).map(Number);
+      for (const o of wrongs(q)) if (val(o.value) === (a + b) * (x - c)) { n++; expect(o.feedback).toBe('You did the brackets. What comes next, + or ×?'); }
+    }
+    some(n);
+  });
+  it('shows Year 6 fraction options with the bottom number the feedback names', () => {
+    let n = 0;
+    for (const d of LEVELS) for (const q of choices(6, 'paths', 'y6-fraction-add', d)) for (const o of wrongs(q)) {
+      const c = /change to (\d+) on the bottom/.exec(o.feedback!); if (!c || val(o.value) % 1 === 0) continue;
+      n++; expect(o.label, q.id).toMatch(new RegExp(`/${c[1]}\\}$`));
+    }
+    some(n);
+  });
+  it('avoids Year 3 number pairs where one option fits two mistakes', () => {
+    for (const m of ['paths', 'gate'] as const) {
+      for (const q of choices(3, m, 'y3-times-tables', 1)) { const [a, b] = nums(q); expect(wrongs(q).map((o) => val(o.value)), q.id).not.toContain(a + b === (a - 1) * b ? a + b : -1); }
+      for (const d of LEVELS) for (const q of choices(3, m, 'y3-division', d)) {
+        if (/A number divided/.test(q.prompt)) continue;
+        const [n, a] = nums(q);
+        for (const o of wrongs(q)) if (val(o.value) === n - a) expect(o.feedback, q.id).toContain('took away');
+      }
+    }
+  });
+  it('never offers a full battery or more as the missing part, or a tiny share', () => {
+    for (const [year, topic] of [[5, 'y5-percentages'], [6, 'y6-percent-of'], [4, 'y4-fraction-of']] as const) for (const d of LEVELS)
+      for (const q of choices(year, 'gate', topic, d)) {
+        const whole = nums(q)[0], ans = val(q.options.find((o) => o.correct)!.value);
+        for (const o of wrongs(q)) {
+          if (/more units/.test(q.prompt)) expect(val(o.value), q.id).toBeLessThan(whole);
+          if (/Divided by the percentage/.test(o.rationale!)) expect(val(o.value), q.id).toBeGreaterThanOrEqual(ans / 10);
+        }
+      }
+  });
+  it('shows the multiplication for numbers beyond the times tables, such as 91', () => {
+    let n = 0;
+    for (const q of choices(5, 'paths', 'y5-special-numbers', 3)) for (const o of wrongs(q)) if (o.label === '91') { n++; expect(o.feedback).toContain('7 × 13 = 91'); }
+    some(n);
+  });
+  it('gives a true clue about direction for powers of ten', () => {
+    const seen = new Set<string>();
+    for (const d of LEVELS) for (const q of choices(5, 'paths', 'y5-powers-of-ten', d)) {
+      const x = nums(q)[0], over = q.prompt.includes('÷'), ans = val(q.options.find((o) => o.correct)!.value);
+      for (const o of wrongs(q)) {
+        const v = val(o.value), f = o.feedback!, right = over ? v < x : v > x;
+        if (f.startsWith('Don\'t just')) continue;
+        const want = v === x ? 'you started with' : !right ? `That is ${over ? 'bigger' : 'smaller'} than` : (over ? v < ans : v > ans) ? 'moved too far' : 'did not move far enough';
+        seen.add(want); expect(f, q.id).toContain(want);
+      }
+    }
+    expect(seen.size).toBe(5);
+  });
+  it('writes "an" before 8, 11 and 18', () => {
+    let n = 0;
+    for (const d of LEVELS) for (const q of sample({ year: 3, mechanic: 'bridge', topic: 'y3-lengths' }, d)) {
+      expect(q.hint).not.toMatch(/\ba (8|11|18)\b/); if (/\ban (8|11|18) m/.test(q.hint)) n++;
+    }
+    some(n);
   });
 });

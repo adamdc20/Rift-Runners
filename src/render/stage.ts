@@ -292,6 +292,7 @@ export class Stage {
   unload(): void {
     this.level.traverse((o) => { const m = o as THREE.Mesh; if (m.geometry) m.geometry.dispose(); const mt = m.material as THREE.Material | undefined; if (mt && !Object.values(this.mats).includes(mt)) mt.dispose(); });
     this.signs.forEach((s) => { s.q.dispose(); s.a.forEach((a) => a.dispose()); });
+    this.robots.forEach((r) => r.dispose()); this.gems?.dispose();
     this.level.clear(); this.dyn = []; this.far = []; this.robots.clear(); this.signs.clear(); this.bridges.clear(); this.sweepers = []; this.flags.clear(); this.gemPop.clear(); this.world = null;
   }
 
@@ -483,7 +484,7 @@ export class Stage {
   /** Auto quality: step down once or twice if frames are consistently slow. Returns true if the size must be reapplied. */
   watchSpeed(ms: number): boolean {
     this.frameMs += (ms - this.frameMs) * 0.04;
-    this.slow = this.frameMs > 28 ? this.slow + ms : 0;
+    this.slow = this.frameMs > 36 ? this.slow + ms : 0;
     if (this.slow < 2500 || this.scale <= 0.6) return false;
     this.slow = 0; this.frameMs = 20;
     if (this.scale === 1) this.scale = 0.75;

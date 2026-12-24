@@ -1,10 +1,26 @@
-import { World } from '../../src/sim/world';
+import { World, type Intent } from '../../src/sim/world';
+import { rng } from '../../src/sim/rng';
 import { Bot } from '../../src/sim/bot';
 
 /** Plays a whole mission. `script` says how many wrong answers to give at each station. */
-export function play(seed: number, opt = { assist: false, autoJump: false }, wrongFirst = false, limit = 420) {
+export function play(seed: number, opt = { assist: false, autoJump: false }, wrongFirst = false, limit = 420, slow = 0) {
   const w = new World(seed, opt);
-  const bot = new Bot(w);
+  // `slow` = reaction delay in 1/60 s steps: decisions are also made only fifteen times a second, like a real thumb.
+  const bot = new Bot(w, slow ? 1 : 0.6);
+  const rnd = rng(seed);
+  const queue: Intent[] = []; let held: Intent = { x: 0, z: 0, jumpPressed: false, jumpHeld: false }, n = 0;
+  const react = (i: Intent): Intent => {
+    if (!slow) return i;
+    queue.push(i); if (queue.length <= slow) return held;
+    const late = queue.shift()!;
+    if (queue.length > slow - 2 && rnd() < 0.05) queue.pop(); // small hiccups in timing
+    held = n++ % 4 === 0 ? late : { ...held, jumpPressed: false, jumpHeld: held.jumpHeld };
+    if (late.jumpPressed) held = { ...held, jumpPressed: true, jumpHeld: true };
+    return held;
+  };
+  const fallsBy: Record<string, number> = {};
+  /** Which stretch the last checkpoint leads into. */
+  const where = () => { const L = w.level, e = L.stations.findIndex((q) => q.exitCheckpoint === w.checkpoint); return e >= 0 ? L.plan[2 + 2 * e] : `${w.states.some((q) => q.phase !== 'passed') && w.checkpoint > 1 ? 'puzzle' : 'arrival'}`; };
   let falls = 0, wrongs = 0, bumps = 0;
   const mistakes = new Set<number>();
   while (!w.finished && w.time < limit) {
@@ -30,10 +46,10 @@ export function play(seed: number, opt = { assist: false, autoJump: false }, wro
         else { w.solve(s.id, right); bot.resync(); }
       }
     }
-    w.step(act ? { x: 0, z: 0, jumpPressed: false, jumpHeld: false } : bot.think(goal));
-    for (const e of w.events) { if (e.type === 'fall') falls++; if (e.type === 'bump') bumps++; }
+    w.step(act ? { x: 0, z: 0, jumpPressed: false, jumpHeld: false } : react(bot.think(goal)));
+    for (const e of w.events) { if (e.type === 'fall') { falls++; const k = where(); fallsBy[k] = (fallsBy[k] ?? 0) + 1; } if (e.type === 'bump') bumps++; }
     w.events.length = 0;
   }
-  return { w, falls, wrongs, bumps };
+  return { w, falls, wrongs, bumps, fallsBy };
 }
 

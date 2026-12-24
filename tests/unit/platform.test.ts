@@ -19,6 +19,13 @@ function fakeWindow(over: Partial<WindowLike> = {}) {
 const quota = () => { throw new DOMException('full', 'QuotaExceededError'); };
 
 describe('platform storage', () => {
+  it('a second tab neither brings back deleted progress nor overwrites newer progress', () => {
+    const { win, data, fire, show } = fakeWindow(), a = createPlatform(win), b = createPlatform(win);
+    a.storage.save('old'); b.storage.load(); const told = vi.fn(); b.onExternalChange(told); b.onSuspend(() => { b.storage.save('old'); });
+    a.storage.clear(); show('hidden'); expect(data.has(SAVE_KEY)).toBe(false);
+    a.storage.save('newer'); show('hidden'); expect(data.get(SAVE_KEY)).toBe('newer');
+    fire('storage'); expect(told).toHaveBeenCalledTimes(1);
+  });
   it('saves, loads and clears under one key', () => {
     const { win, data } = fakeWindow();
     const p = createPlatform(win);

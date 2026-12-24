@@ -27,6 +27,37 @@ describe('mission rules', () => {
       const r = m.answer(good(m)); expect(r.kind === 'correct' && r.outcome).toBe('coached');
     }
   });
+  /** Answers every question; each one is missed until coached, then the gentler retry is solved. */
+  const coachedMission = (save: ReturnType<typeof defaultSave>, id: string, seed: number, after: (m: Mission) => void) => {
+    const m = new Mission(newMission(save, id, seed), () => {});
+    for (const s of m.world.level.stations) while (!m.save.mission!.resolved[s.encounter]) {
+      m.ask(s);
+      for (let kind = ''; kind !== 'coach';) {
+        if (s.mechanic === 'bridge') { m.current!.pieces = [(m.current!.question as BridgeQuestion).modules[0].id]; kind = m.testBridge().kind; } else kind = m.answer((good(m) + 1) % 3).kind;
+      }
+      m.afterCoaching();
+      if (s.mechanic === 'bridge') { m.current!.pieces = solveBridge(m.current!.question as BridgeQuestion)[0]; m.testBridge(); } else m.answer(good(m));
+      after(m);
+    }
+    return awardMission(m.save, 0).save;
+  };
+  it('one coached result leaves a new topic at its level; five lower it', () => {
+    let save = defaultSave(), lowered = 0, single = 0;
+    for (let i = 1; i <= 6; i++) save = coachedMission(save, `c${i}`, i, (m) => {
+      const r = m.save.mission!.results.at(-1)!, rec = m.save.skills[r.topic];
+      expect(r).toMatchObject({ outcome: 'coached', difficulty: m.save.mission!.asked[r.key].difficulty });
+      if (rec.attempts === 1) single++;
+      if (rec.attempts === 5) lowered++;
+      expect(rec.level, `${r.topic} after ${rec.attempts}`).toBe(rec.attempts < 5 ? 2 : 1);
+    });
+    expect(single).toBeGreaterThan(0); expect(lowered).toBeGreaterThan(0);
+  });
+  it('the first bridge miss asks for the gap and the second gives it', () => {
+    const m = start(), s = m.world.level.stations.find((x) => x.mechanic === 'bridge')!; m.ask(s);
+    m.current!.pieces = [(m.current!.question as BridgeQuestion).modules[0].id];
+    const say = () => { const r = m.testBridge(); return r.kind === 'wrong' ? r.feedback : ''; };
+    expect(say()).toContain('How much more do you need?'); expect(say()).toMatch(/It needs .* more to reach/);
+  });
   it('a full mission records every question once and is rewarded once, for every year', () => {
     for (const year of [3, 4, 5, 6] as const) for (let seed = 1; seed <= 25; seed++) {
       const d = defaultSave(); d.settings.year = year; let m = new Mission(newMission(d, `y${year}s${seed}`, seed), () => {});

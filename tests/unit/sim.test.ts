@@ -23,5 +23,11 @@ describe('Sky Ruins can be completed', () => {
     for (let seed = 1; seed <= 30; seed++) if (!play(seed, { assist: true, autoJump: true }).w.finished) stuck.push(seed);
     expect(stuck).toEqual([]);
   });
+  it('for a player who reacts a sixth of a second late, without repeated falls in any one stretch', () => {
+    for (let seed = 1; seed <= 24; seed++) {
+      const r = play(seed, { assist: false, autoJump: false }, false, 420, 10);
+      expect(r.w.finished, `seed ${seed}`).toBe(true);
+      expect(Math.max(0, ...Object.values(r.fallsBy)), `seed ${seed} ${JSON.stringify(r.fallsBy)}`).toBeLessThanOrEqual(4);
+    }
+  });
 });
-

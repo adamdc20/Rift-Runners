@@ -42,9 +42,11 @@ function lengthText(q: Pick<BridgeQuestion, 'modules'>, v: Rational): string {
   const fractions = labels.some((l) => l.includes('{')) && !labels.some((l) => l.includes('.'));
   return `${fractions || decimalOrNull(v) === null ? mixed(v) : dec(v)} m`;
 }
+const article = (length: string): string => (/^(8|11(?!\d)|18(?!\d))/.test(length) ? 'an' : 'a');
 const bare = (label: string): string => label.replace(/ m$/, '');
 
-export function checkBridge(q: BridgeQuestion, moduleIds: string[]): BridgeCheck {
+/** `misses` is how many tries came before this one. The first miss asks for the gap; later ones give it. */
+export function checkBridge(q: BridgeQuestion, moduleIds: string[], misses = 0): BridgeCheck {
   const used = moduleIds.map((id) => q.modules.find((m) => m.id === id)).filter((m): m is BridgeModule => !!m);
   const total = sum(used.map((m) => m.value));
   const totalLabel = lengthText(q, total);
@@ -55,9 +57,13 @@ export function checkBridge(q: BridgeQuestion, moduleIds: string[]): BridgeCheck
   const adds = used.length > 1 ? `${used.map((m) => bare(m.label)).join(' + ')} = ${totalLabel}.` : `Your bridge is ${totalLabel} long.`;
   const by = lengthText(q, cmp(total, q.target) < 0 ? sub(q.target, total) : sub(total, q.target));
   if (cmp(total, q.target) < 0) {
-    return done('short', `${adds} It needs ${by} more to reach ${q.targetLabel}.${used.length >= maxPieces ? ` ${maxPieces} pieces is the most you can use, so swap one for a longer piece.` : ''}`);
+    const gap = misses > 0 ? `It needs ${by} more to reach ${q.targetLabel}.` : `The bridge needs to be ${q.targetLabel}. How much more do you need?`;
+    return done('short', `${adds} ${gap}${used.length >= maxPieces ? ` ${maxPieces} pieces is the most you can use, so swap one for a longer piece.` : ''}`);
   }
-  if (cmp(total, q.target) > 0) return done('long', `${adds} That is ${by} too long. Take a piece away or swap one for a shorter piece.`);
+  if (cmp(total, q.target) > 0) {
+    const gap = misses > 0 ? `That is ${by} too long.` : `The bridge needs to be ${q.targetLabel}. How much too long is yours?`;
+    return done('long', `${adds} ${gap} Take a piece away or swap one for a shorter piece.`);
+  }
   if (used.length < minPieces) return done('tooFew', `${adds} The length is right! Now use at least ${minPieces} pieces. Swap a long piece for shorter ones.`);
   if (used.length > maxPieces) return done('tooMany', `${adds} The length is right! Now use no more than ${maxPieces} pieces. Swap short pieces for a longer one.`);
   if (mustUse && !used.some((m) => m.id === mustUse)) {
@@ -90,7 +96,7 @@ export function bridge(topic: TopicKey, levels: Record<Difficulty, Level>, id = 
       const start = rules.mustUse ?? example[0];
       const left = sub(target, value(start));
       const targetLabel = text(target);
-      const must = rules.mustUse ? `Put in the ${label(start)} m piece first.` : `Try a ${label(start)} m piece first.`;
+      const must = rules.mustUse ? `Put in the ${label(start)} m piece first.` : `Try ${article(label(start))} ${label(start)} m piece first.`;
       return {
         ...base, targetLabel, example,
         sign: `Build ${targetLabel}`,

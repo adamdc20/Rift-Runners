@@ -22,7 +22,7 @@ export class Bot {
     let n = L.nodes[Math.min(this.target, L.nodes.length - 1)];
     if (!goal) {
       const d = Math.hypot(n.x - p.x, n.z - p.z);
-      const near = n.wait !== undefined ? w.groundAt(p.x, p.z, p.y + 0.3)?.id === n.wait && p.grounded && d < 4 : d < 0.9 && Math.abs(n.y - p.y) < 1.2 && p.grounded;
+      const near = n.wait !== undefined ? w.groundAt(p.x, p.z, p.y + 0.3)?.id === n.wait && p.grounded && d < 4 : d < (this.early > 0.9 ? 1.3 : 0.9) && Math.abs(n.y - p.y) < 1.2 && p.grounded;
       if (near && this.target < L.nodes.length - 1) { this.target++; n = L.nodes[this.target]; }
       // Springs throw us past a node; pick up the route from wherever we land.
       for (let i = this.target + 1; i <= Math.min(this.target + 2, L.nodes.length - 1) && p.grounded; i++) {
@@ -36,19 +36,21 @@ export class Bot {
       const m = L.solids[n.wait];
       tx = m.x; tz = m.z;
       const gap = Math.hypot(m.x - p.x, m.z - p.z) - m.hx;
+      const reach = this.early > 0.9 ? 5 : 4.2;
       const ready = m.move
-        ? gap < 4.2 && m.y - p.y < 1.4 && m.y - p.y > -1.6
-        : m.blink ? m.on && m.show > 0.95 && gap < 4.2 : true;
+        ? gap < reach && m.y - p.y < 1.4 && m.y - p.y > -1.6
+        : m.blink ? m.on && m.show > 0.95 && gap < reach : true;
       if (p.grounded && !ready && under?.id !== n.wait) {
         // Wait close to the edge without walking off.
         const dx = tx - p.x, dz = tz - p.z, l = Math.hypot(dx, dz) || 1;
-        const edge = !w.groundAt(p.x + (dx / l) * 0.9, p.z + (dz / l) * 0.9, p.y + 0.4, 0);
+        const back = this.early > 0.9 ? 2 : 0.9; // slow reactions: wait further from the edge
+        const edge = !w.groundAt(p.x + (dx / l) * back, p.z + (dz / l) * back, p.y + 0.4, 0);
         if (edge) return out;
       }
     }
     if (!goal && n.ride && under?.move) {
       const gap = Math.hypot(tx - p.x, tz - p.z), up = n.y - p.y;
-      if (gap > 6.4 || up > 1.5) return out;
+      if (gap > 7.6 || up > 1.5) return out;
     }
     const dx = tx - p.x, dz = tz - p.z, l = Math.hypot(dx, dz);
     if (l > 0.25) { const k = Math.min(1, l / 1.2); out.x = (dx / l) * k; out.z = (dz / l) * k; }

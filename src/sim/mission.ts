@@ -107,7 +107,7 @@ export class Mission {
   }
 
   testBridge(): AnswerResult {
-    const c = this.current!, check = checkBridge(c.question as BridgeQuestion, c.pieces);
+    const c = this.current!, check = checkBridge(c.question as BridgeQuestion, c.pieces, c.misses);
     if (check.reason === 'empty') return { kind: 'wrong', feedback: check.message, check };
     return check.ok ? { ...this.right(0), check } as AnswerResult : { ...this.miss(check.message), check };
   }
@@ -156,7 +156,9 @@ export class Mission {
   }
   private record(outcome: Outcome): void {
     const c = this.current!, q = c.question;
-    this.save = recordResult(this.save, { key: c.key, topic: q.topic, topicName: q.topicName, difficulty: q.difficulty, outcome, revisit: c.revisit }, q.year);
+    // The level first asked, not the gentler retry after coaching, or coached answers would never count towards the level.
+    const difficulty = this.snap.asked[c.key].difficulty;
+    this.save = recordResult(this.save, { key: c.key, topic: q.topic, topicName: q.topicName, difficulty, outcome, revisit: c.revisit }, q.year);
     this.changed(this.save);
   }
   get resolvedCount(): number { return this.snap.resolved.filter(Boolean).length; }

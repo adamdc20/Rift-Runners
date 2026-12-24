@@ -146,6 +146,7 @@ export class UI {
       h('p', { class: 'fine' }, 'This is a small selection of the England Key Stage 2 curriculum. It shows practice in this game; it is not a school assessment.'),
       h('h2', {}, 'Privacy'),
       h('p', { class: 'fine' }, `Progress is saved only in this browser on this device. No names, accounts, adverts or tracking, and nothing is sent anywhere. Clearing browser data also deletes it, and Safari may clear it if the game is not opened for a while.${app.platform.storagePersistent ? '' : ' Saving is switched off in this browser, so progress will be lost when the page closes.'}`),
+      h('details', { on: { toggle: (e: Event) => { const p = (e.target as HTMLElement).querySelector('pre')!; if (!p.textContent) fetch('./licences.txt').then((r) => r.text()).then((t) => { p.textContent = t; }, () => { p.textContent = 'The notices could not be opened. They are in the file licences.txt.'; }); } } }, h('summary', {}, 'Open-source notices'), h('pre', { class: 'notices' })),
       btn('btn-dark btn-danger', 'Delete all progress', 'close', () => this.confirmErase(), { id: 'erase' }));
     return h('main', { class: 'settings' }, this.title('Settings'), h('section', { class: 'panel' }, tabs, h('div', { class: 'scroll', tabindex: '0', role: 'region', 'aria-label': this.tab === 'game' ? 'Game settings' : 'For grown-ups' }, this.tab === 'game' ? game : adults)));
   }
@@ -192,9 +193,9 @@ export class UI {
   pauseMenu(): void {
     const { app } = this, s = app.save.settings;
     const quick = (key: 'autoJump' | 'sound' | 'reducedMotion', name: string) => btn(`seg ${s[key] ? 'on' : ''}`, `${name}: ${s[key] ? 'on' : 'off'}`, null, () => { app.change({ [key]: !s[key] }); this.pauseMenu(); }, { pressed: s[key], id: `quick-${key}` });
-    this.modal('small', h('h2', {}, 'Paused'), h('p', {}, 'Take your time. Your progress is safe.'),
+    this.modal('small', h('h2', {}, 'Paused'), h('p', {}, this.app.platform.storagePersistent ? 'Take your time. Your progress is safe.' : 'Take your time. This browser is not saving, so progress is only kept while the page is open.'),
       h('div', { class: 'segs' }, quick('autoJump', 'Automatic jumping'), quick('sound', 'Sound'), quick('reducedMotion', 'Less movement')),
-      h('div', { class: 'row' }, btn('btn-main', 'Carry on', 'play', () => app.resume(), { id: 'resume' }), btn('btn-dark', 'Save and exit', 'exit', () => app.exitMission(), { id: 'save-exit' })));
+      h('div', { class: 'row' }, btn('btn-main', 'Carry on', 'play', () => app.resume(), { id: 'resume' }), btn('btn-dark', this.app.platform.storagePersistent ? 'Save and exit' : 'Exit', 'exit', () => app.exitMission(), { id: 'save-exit' })));
   }
   hint(a: Asked, toBridge: boolean): void {
     const q = a.question;
@@ -230,7 +231,7 @@ export class UI {
   }
   restoring(on: boolean, stuck = false): void {
     this.cover.className = on ? 'on' : '';
-    this.cover.replaceChildren(on ? h('div', {}, h('p', {}, stuck ? 'The picture could not be restored. Your progress is saved.' : 'Restoring the picture…'), stuck ? btn('btn-main', 'Reload game', 'again', () => location.reload()) : null) : '');
+    this.cover.replaceChildren(on ? h('div', {}, h('p', {}, stuck ? 'The picture could not be restored. Reload to carry on from your last save.' : 'Restoring the picture…'), stuck ? btn('btn-main', 'Reload game', 'again', () => location.reload()) : null) : '');
   }
   turnPrompt(on: boolean): void {
     document.body.classList.toggle('portrait', on);

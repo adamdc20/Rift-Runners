@@ -95,7 +95,8 @@ export function missingAmount(has: number, need: number, slip: number, scale = 1
     wrongs: [
       w(ans + slip, 'Counted one step too many when bridging', `Close! Check each jump again. ${check}`),
       ...(ans > slip ? [w(ans - slip, 'Counted one step too few when bridging', `Close! Check each jump again. ${check}`)] : []),
-      ...(digitwise !== ans ? [w(digitwise, 'Took the smaller digit from the larger in each column', `Try counting up instead of taking away each digit. ${check}`)] : []),
+      // When this matches another mistake, that mistake is the likelier one.
+      ...(![ans, need + has, has].includes(digitwise) ? [w(digitwise, 'Took the smaller digit from the larger in each column', `Try counting up instead of taking away each digit. ${check}`)] : []),
       ...(gaps.length > 1 ? [w(ans - gaps[0], 'Left out the first jump', `Did you count every jump? The first jump is from ${s(has)} to ${s(stops[1])}.`)] : []),
       w(need + has, 'Added the two amounts', `You added the two amounts. The robot already has ${s(has)}. Find what is missing.`),
       ...(Math.abs(has - ans) > slip ? [w(has, 'Gave the amount already held', 'That is how much the robot has now. Find how much is missing.')] : []),
@@ -123,7 +124,7 @@ export function fractionOf(n: number, d: number, whole: number, fill = false): C
     ? [
         wrong(part, 'Found the filled part, not the missing part', 'That is how much energy it has now. How much is still missing?'),
         wrong(unit, 'Found one part only', `That is one part out of ${d}. How many parts are empty?`),
-        wrong(ans + unit, 'Counted one empty part too many', `The bar has ${d} equal parts. Check how many are empty.`),
+        ...(ans + unit < whole ? [wrong(ans + unit, 'Counted one empty part too many', `The bar has ${d} equal parts. Check how many are empty.`)] : []),
         wrong(whole - d, 'Took away the bottom number', `The ${d} means ${d} equal parts. Share ${int(whole)} into ${d} equal parts first.`),
       ]
     : [
@@ -180,11 +181,13 @@ export function percentOf(p: number, whole: number, fill = false): ChoiceDraft {
     ? [
         wrong(part, 'Found the filled part, not the missing part', 'That is how much energy it has now. How much is still missing?'),
         wrong(whole - p, 'Took the percentage away as if it were units', `${p}% is not ${p} units. Find ${p}% of ${W} first.`),
-        wrong(ans + whole / 10, 'Subtracted 10% too little', `Check your ${p}% of ${W}. Then take it away from the full amount.`),
-        wrong(100 - p, 'Gave the missing percentage, not the units', `That is the missing percentage. How many units is that out of ${W}?`),
+        // The missing part is always less than a full battery.
+        ...(ans + whole / 10 < whole ? [wrong(ans + whole / 10, 'Subtracted 10% too little', `Check your ${p}% of ${W}. Then take it away from the full amount.`)] : []),
+        ...(100 - p < whole ? [wrong(100 - p, 'Gave the missing percentage, not the units', `That is the missing percentage. How many units is that out of ${W}?`)] : []),
       ]
     : [
-        ...(whole % p === 0 && p !== 10 ? [wrong(whole / p, 'Divided by the percentage', `${p}% does not mean divide by ${p}. ${p === 50 ? 'Think of a half.' : p === 25 ? 'Think of a quarter.' : 'Try finding 10% first.'}`)] : []),
+        // Left out when it is far too small to tempt anyone, e.g. 1 for 60% of 60.
+        ...(whole % p === 0 && p !== 10 && whole / p >= part / 10 ? [wrong(whole / p, 'Divided by the percentage', `${p}% does not mean divide by ${p}. ${p === 50 ? 'Think of a half.' : p === 25 ? 'Think of a quarter.' : 'Try finding 10% first.'}`)] : []),
         wrong(whole - p, 'Took the percentage away as if it were units', `${p}% is not ${p} units. It means ${p} parts out of every 100.`),
         ...(p !== 50 ? [wrong(whole - part, 'Found the rest instead of the part', 'That is the rest of the battery. Which part does the question ask for?')] : []),
         wrong(part + whole / 10, 'Used 10% too much', p % 25 === 0 ? `Check your halving. Two halves should make ${W}.` : `Check how you made ${p}%. Did you use the right number of 10% parts?`),

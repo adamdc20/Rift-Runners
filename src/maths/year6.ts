@@ -3,7 +3,7 @@ import type { Template, Wrong } from './template';
 import { add, cmp, dec, div, eq, fr, gcd, int, lcm, mixed, mul, num, pct, rat, sub } from './rational';
 import { evaluate } from './evaluate';
 import { bridge } from './bridge';
-import type { Scaffold } from './types';
+import type { Rational, Scaffold } from './types';
 
 const FAMILIAR: [number, number][] = [[1, 2], [1, 4], [3, 4], [1, 5], [2, 5], [3, 5], [4, 5], [3, 10], [7, 10], [9, 10]];
 const PROPER: [number, number][] = [[1, 2], [1, 3], [2, 3], [1, 4], [3, 4], [2, 5], [3, 5], [4, 5], [5, 6], [3, 8], [5, 8]];
@@ -50,11 +50,13 @@ export const year6: Template[] = [
     }
     const ans = evaluate(text)!;
     const bracket = text.includes('('), nudge = bracket ? 'Which part is inside the brackets? Do that first.' : 'Don\'t just work from left to right. Which part comes first?';
+    if (ltr === other) return null; // Two different mistakes, so no single message would fit.
     const wrongs: Wrong[] = [];
-    if (Number.isInteger(ltr)) wrongs.push(wrong(ltr, bracket && d === 2 ? 'Ignored the brackets' : 'Worked from left to right', nudge));
+    if (Number.isInteger(ltr)) wrongs.push(bracket && d === 3
+      ? wrong(ltr, 'Did the brackets, then worked from left to right', 'You did the brackets. What comes next, + or ×?')
+      : wrong(ltr, bracket ? 'Ignored the brackets' : 'Worked from left to right', nudge));
     if (Number.isInteger(other)) wrongs.push(wrong(other, 'Mixed up an operation or its order', `Check each sign, one step at a time. ${bracket ? 'Start inside the brackets.' : 'Look for × and ÷ first.'}`));
-    wrongs.push(wrong(num(ans) + slip, 'Calculation slip', 'Close! Check each step of your working.'));
-    if (wrongs.length < 3 || num(ans) > slip) wrongs.push(wrong(num(ans) - slip, 'Calculation slip', 'Close! Check each step of your working.'));
+    for (const v of [num(ans) + slip, num(ans) - slip]) if (v !== ltr && v !== other) wrongs.push(wrong(v, 'Calculation slip', 'Close! Check each step of your working.'));
     return {
       sign: asSign(text), prompt: `What is ${text}?`, answer: ans, wrongs, hint,
       hintVisual: steps(...(bracket ? ['1. Brackets ( )', '2. × and ÷', '3. + and −'] : ['1. × and ÷', '2. + and −'])),
@@ -117,9 +119,14 @@ export const year6: Template[] = [
     const x = add(rat(w1), rat(...p)), y = add(rat(w2), rat(...q)), ans = minus ? sub(x, y) : add(x, y);
     const op = minus ? '−' : '+', f = mixed(x), g = mixed(y), W = rat(minus ? w1 - w2 : w1 + w2), simple = mixed(ans);
     const naive = minus ? null : add(W, rat(p[0] + q[0], p[1] + q[1]));
-    const raw = `${W.n && top < c ? W.n : ''}${fr(top, c)}`;
+    // Options keep the common denominator, so feedback about the bottom number matches what the child sees.
+    const show = (v: Rational): string => {
+      const whole = Math.floor(num(v)), rest = sub(v, rat(whole));
+      return rest.n && c % v.d === 0 ? `${whole || ''}${fr(rest.n * (c / v.d), c)}` : mixed(v);
+    };
+    const shown = show(ans);
     const wrongs: Wrong[] = [
-      ...(naive ? [wrong(naive, 'Added the numerators and the denominators', 'You added the bottom numbers. The parts must be the same size before you add.')]
+      ...(naive ? [wrong(naive, 'Added the numerators and the denominators', 'You added the bottom numbers. The parts must be the same size before you add.', `${W.n || ''}${fr(p[0] + q[0], p[1] + q[1])}`)]
         : p[0] - q[0] > 0 ? [wrong(add(W, rat(p[0] - q[0], c)), 'Did not convert the numerators', 'When the bottom number changes, the top number must change too.')] : []),
       wrong(add(W, rat(p[0] + q[0], c)), minus ? 'Added without converting' : 'Did not convert the numerators', minus ? 'Check the sign. Then make the bottom numbers match.' : 'When the bottom number changes, the top number must change too.'),
       wrong(add(ans, rat(1, c)), 'Numerator slip', `Close! Check each top number when you change to ${c} on the bottom.`),
@@ -127,10 +134,10 @@ export const year6: Template[] = [
       ...(d === 3 && !minus && top > c ? [wrong(sub(ans, rat(1)), 'Dropped the extra whole', 'The fraction parts make more than 1 whole. Did you add it on?')] : []),
     ].filter((w) => d === 3 || w.v.n < w.v.d);
     return {
-      sign: asSign(`${f} ${op} ${g}`), prompt: `What is ${f} ${op} ${g}?`, answer: ans, show: mixed, wrongs,
+      sign: asSign(`${f} ${op} ${g}`), prompt: `What is ${f} ${op} ${g}?`, answer: ans, show, wrongs,
       hint: `${w1 ? `${minus ? 'Take away' : 'Add'} the wholes first. For the fractions, find` : 'Find'} a number that is in both the ${p[1]} and ${q[1]} times tables. Use it for the bottom.`,
       hintVisual: bars([p[0], p[1], fr(...p)], [q[0], q[1], fr(...q)]),
-      explanation: `${fr(...p)} = ${fr(A, c)} and ${fr(...q)} = ${fr(B, c)}. ${fr(A, c)} ${op} ${fr(B, c)} = ${fr(top, c)}.${w1 ? ` Wholes: ${w1} ${op} ${w2} = ${W.n}.` : ''}${raw !== simple || w1 ? ` The answer is ${simple}.` : ''}`,
+      explanation: `${fr(...p)} = ${fr(A, c)} and ${fr(...q)} = ${fr(B, c)}. ${fr(A, c)} ${op} ${fr(B, c)} = ${fr(top, c)}.${w1 ? ` Wholes: ${w1} ${op} ${w2} = ${W.n}.` : ''}${w1 || top > c ? ` The answer is ${shown}.` : ''}${shown !== simple ? ` That is the same as ${simple}.` : ''}`,
       explanationVisual: bars([A, c, `${fr(...p)} = ${fr(A, c)}`], [B, c, `${fr(...q)} = ${fr(B, c)}`]),
     };
   }, fromPrompt(([x, y], q) => (q.prompt.includes('−') ? sub(x, y) : add(x, y)))),

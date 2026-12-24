@@ -2,7 +2,7 @@
 import { Sfx } from './audio/sfx';
 import { Controls } from './input/controls';
 import type { Question } from './maths/types';
-import { createPlatform } from './platform';
+import type { Platform } from './platform';
 import { awardMission, defaultSave, equip, OUTFITS, parseSave, serialiseSave } from './progress';
 import type { MissionReward, OutfitId, SaveData, Settings } from './progress/types';
 import { Stage, type View } from './render/stage';
@@ -15,7 +15,6 @@ export type Screen = 'home' | 'missions' | 'play' | 'results' | 'wardrobe' | 'se
 const HOME_SEED = 7;
 
 export class App {
-  readonly platform = createPlatform();
   readonly stage: Stage;
   readonly sfx = new Sfx();
   readonly ui: UI;
@@ -35,9 +34,10 @@ export class App {
   private building: Station | null = null;
   private endTimer = 0;
   private solvedNote = 0;
+  private idle = 0;
 
-  constructor(private canvas: HTMLCanvasElement, root: HTMLElement) {
-    this.save = parseSave(this.platform.storage.load());
+  constructor(private canvas: HTMLCanvasElement, root: HTMLElement, readonly platform: Platform) {
+    this.save = this.stored = parseSave(this.platform.storage.load());
     const q = this.save.settings.quality;
     this.stage = new Stage(canvas, q === 'low' ? 'low' : 'high');
     this.ui = new UI(root, this);
@@ -48,8 +48,6 @@ export class App {
   }
 
   async start(): Promise<void> {
-    await this.platform.storage.init();
-    this.save = parseSave(this.platform.storage.load());
     await Promise.race([Promise.all(['800 40px Lexend', '600 20px Lexend', "400 40px 'Lilita One'"].map((f) => document.fonts.load(f))), new Promise((r) => setTimeout(r, 1500))]).catch(() => {});
     this.applySettings();
     this.backdrop = new World(HOME_SEED, { assist: false, autoJump: false });
@@ -62,6 +60,7 @@ export class App {
     new ResizeObserver(() => this.resize()).observe(this.canvas);
     window.visualViewport?.addEventListener('resize', () => this.resize());
     addEventListener('pointerup', () => this.sfx.unlock()); addEventListener('keydown', () => this.sfx.unlock());
+    this.platform.onExternalChange(() => { this.mission = null; this.save = this.stored = parseSave(this.platform.storage.load()); this.reward = null; this.finishedMission = null; this.backdrop = new World(HOME_SEED, { assist: false, autoJump: false }); this.stage.load(this.backdrop); this.ui.closeModal(); this.applySettings(); this.go('home'); });
     this.platform.onBlur(() => { this.controls.clear(); if (this.playing) this.pause(); });
     this.platform.onSuspend(() => { this.hidden = true; this.controls.clear(); if (this.playing) this.pause(); this.mission?.sync(); this.store(); void this.platform.storage.flush(); this.sfx.suspend(); cancelAnimationFrame(this.raf); });
     this.platform.onResume(() => { if (!this.hidden) return; this.hidden = false; this.last = 0; this.raf = requestAnimationFrame(this.frame); });
@@ -69,14 +68,15 @@ export class App {
       this.controls.clear(); if (this.playing) this.pause(); this.mission?.sync(); this.store(); this.ui.restoring(true);
       setTimeout(() => { if (this.stage.lost) this.ui.restoring(true, true); }, 5000);
     });
-    this.canvas.addEventListener('webglcontextrestored', () => { this.stage.redrawSigns(); if (this.mission?.current) this.stage.showQuestion(this.mission.current); this.ui.restoring(false); });
+    this.canvas.addEventListener('webglcontextrestored', () => { this.stage.redrawSigns(); if (this.mission?.current) this.stage.showQuestion(this.mission.current); this.ui.restoring(false); this.ui.turnPrompt(this.portrait); });
     this.raf = requestAnimationFrame(this.frame);
     document.body.classList.add('ready');
   }
 
   // ------------------------------------------------------------------ settings and saving
   get calm(): boolean { return this.save.settings.reducedMotion || this.platform.prefersReducedMotion(); }
-  store(): void { this.platform.storage.save(serialiseSave(this.save)); }
+  private stored: SaveData | null = null;
+  store(): void { if (this.save === this.stored) return; this.stored = this.save; this.platform.storage.save(serialiseSave(this.save)); }
   private commit = (s: SaveData): void => { this.save = s; this.store(); };
   change(patch: Partial<Settings>): void {
     const s = { ...this.save, settings: { ...this.save.settings, ...patch } };
@@ -93,7 +93,7 @@ export class App {
   }
   eraseAll(): void {
     this.platform.storage.clear();
-    this.leaveMission(); this.save = defaultSave(); this.reward = null; this.finishedMission = null;
+    this.leaveMission(); this.save = this.stored = defaultSave(); this.reward = null; this.finishedMission = null;
     this.applySettings(); this.stage.hero.dress(this.save.outfit);
   }
   wear(id: OutfitId): void { this.commit(equip(this.save, id)); if (this.mission) this.mission.save = this.save; this.stage.hero.dress(this.save.outfit); }
@@ -207,7 +207,7 @@ export class App {
     if (this.playing) {
       this.acc = Math.min(this.acc + dt * this.speedup, 0.1 * this.speedup);
       while (this.acc >= STEP && this.playing) { this.acc -= STEP; this.tick(); }
-      if (ms < 250 && this.stage.watchSpeed(ms) && this.save.settings.quality === 'auto') this.resize();
+      if (ms < 250 && this.save.settings.quality === 'auto' && this.stage.watchSpeed(ms)) this.resize();
     } else this.acc = 0;
     if (this.watching > 0 && (this.watching -= dt) <= 0) { const f = this.afterWatch; this.afterWatch = () => {}; if (this.modalName === 'testing') f(); }
     const m = this.mission, act = m && this.screen === 'play' ? m.current?.station ?? null : null, spot = act && m ? m.world.reachable(act) : -1;
@@ -216,7 +216,10 @@ export class App {
       const o = m.current?.question;
       this.ui.hud(m.resolvedCount, m.world.got.size, spot < 0 || !o || !this.playing ? null : o.mechanic === 'bridge' ? 'Build bridge' : o.mechanic === 'gate' ? `Give ${o.options[spot].label}` : `Choose ${o.options[spot].label}`, this.tipFor(m.world));
     }
-    this.stage.update(dt, act, spot, this.building);
+    // Save battery: nothing is drawn behind the turn-your-device screen, and still scenes run at half rate.
+    this.idle += dt;
+    if (this.portrait || (!this.playing && this.modalName !== 'testing' && this.modalName !== 'bridge' && this.idle < 0.03)) return;
+    this.stage.update(this.playing ? dt : Math.min(0.1, this.idle), act, spot, this.building); this.idle = 0;
     this.stage.render();
   };
 
@@ -260,7 +263,7 @@ export class App {
     const w = this.canvas.clientWidth || innerWidth, hh = this.canvas.clientHeight || innerHeight;
     const portrait = hh > w * 1.02 && w < 1100;
     if (portrait !== this.portrait) { this.portrait = portrait; this.controls?.clear(); this.ui.turnPrompt(portrait); if (portrait && this.screen === 'play' && !this.modalName) this.pause(); }
-    this.stage.resize(w, hh, devicePixelRatio || 1);
+    this.stage.resize(w, hh, devicePixelRatio || 1); this.idle = 1; // draw straight away
   }
   /** Test build only: used by testhooks for screenshots of later areas. */
   warp(cp: number): void {

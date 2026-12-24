@@ -148,7 +148,7 @@ export class Hero {
     const to = (o: THREE.Object3D, x: number, y = 0, z = 0) => { o.rotation.x += (x - o.rotation.x) * k; o.rotation.y += (y - o.rotation.y) * k; o.rotation.z += (z - o.rotation.z) * k; };
     let bob = 0;
     this.jets.visible = p.gliding || p.launching;
-    if (this.jets.visible) this.jets.scale.set(1, 0.8 + Math.sin(this.t * 50) * 0.2, 1);
+    if (this.jets.visible) this.jets.scale.set(1, calm ? 1 : 0.8 + Math.sin(this.t * 50) * 0.2, 1);
     this.bubble.visible = p.bubble;
     if (this.celebrate) {
       const h = Math.sin(this.t * 5);

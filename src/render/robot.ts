@@ -84,6 +84,8 @@ export class Guardian {
     this.batt.needsUpdate = true;
   }
 
+  dispose(): void { this.face.dispose(); this.batt.dispose(); }
+
   update(dt: number, calm: boolean): void {
     this.t += dt;
     this.aside += (this.asideTo - this.aside) * (1 - Math.exp(-1.8 * dt));
@@ -91,7 +93,7 @@ export class Guardian {
     this.drawBattery(this.shown);
     const hov = calm ? 0 : Math.sin(this.t * 1.7) * 0.07;
     this.root.position.lerpVectors(this.home, this.side, this.aside); this.root.position.y += 1.12 + hov;
-    const wave = this.mood === 'happy' ? 1 : 0, w = Math.sin(this.t * 8);
+    const wave = this.mood === 'happy' ? 1 : 0, w = calm ? 0 : Math.sin(this.t * 8);
     const k = 1 - Math.exp(-8 * dt);
     const to = (o: THREE.Object3D, x: number, z: number) => { o.rotation.x += (x - o.rotation.x) * k; o.rotation.z += (z - o.rotation.z) * k; };
     to(this.armR, wave ? -0.1 : -0.25, wave ? 2.5 + w * 0.3 : 0.22); to(this.armL, this.mood === 'thinking' ? -1.7 : -0.25, this.mood === 'thinking' ? 0.5 : -0.22);

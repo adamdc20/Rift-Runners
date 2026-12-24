@@ -219,7 +219,7 @@ export class World {
     const ease = 1 - Math.exp(-5 * dt);
     for (const s of this.level.solids) {
       if (s.move) {
-        const m = s.move, w = (this.time / m.period + m.phase / 4) * Math.PI * 2, k = Math.sin(w);
+        const m = s.move, w = (this.time / m.period + m.phase / 4) * Math.PI * 2, k = clamp(Math.sin(w) * 1.45, -1, 1); // rests at each end so it can be judged
         const nx = s.bx + m.x * k, ny = s.by + m.y * k, nz = s.bz + m.z * k;
         s.vx = (nx - s.x) / dt; s.vy = (ny - s.y) / dt; s.vz = (nz - s.z) / dt;
         s.x = nx; s.y = ny; s.z = nz;
@@ -229,9 +229,10 @@ export class World {
       }
       if (s.blink) {
         const t = (((this.time / s.blink.period + s.blink.offset) % 1) + 1) % 1;
-        s.on = t < s.blink.on;
+        const held = this.player.grounded && this.player.ground === s.id; // never vanishes underfoot
+        s.on = held || t < s.blink.on;
         // Fade in on arrival and shrink as a warning before leaving.
-        s.show = s.blink.on >= 1 ? 1 : s.on ? Math.min(1, t * 9, (s.blink.on - t) * 5 + 0.25) : 0;
+        s.show = s.blink.on >= 1 || held ? 1 : s.on ? Math.min(1, t * 9, (s.blink.on - t) * 5 + 0.25) : 0;
       } else {
         s.show += ((s.on ? 1 : 0) - s.show) * ease;
       }
