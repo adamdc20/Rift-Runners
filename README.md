@@ -1,4 +1,26 @@
-# Rift Runners — Claude Code starter pack
+# Rift Runners
+A 3D educational adventure for ages 8–11: run, jump and glide through the Sky Ruins, and use maths to rebuild paths, help the Rift Guardian and mend bridges. **Status: internal prototype, not release-ready.** See `QA_REPORT.md` for what has and has not been checked.
+
+## Run it
+Needs Node.js 22 or newer.
+```
+npm ci
+npm run dev        # play while developing
+npm run build && npm run preview   # the release version
+```
+Controls: left thumb runs, right button jumps (hold to glide), and the orange button chooses. On a computer: W A S D or arrows, Space, E to choose, H for a hint, Esc to pause.
+
+## Check it
+```
+npm run typecheck && npm test      # rules and maths
+npm run build && npm run check:release
+npm run test:e2e                   # real browser play; takes several minutes
+```
+## Records
+`ADR.md` technology choice · `DECISIONS.md` · `BACKLOG.md` · `ASSET_REGISTER.md` · `QA_REPORT.md` · `evidence/`
+
+---
+# Original starter pack
 Version 0.2 | 24 December 2026
 
 This is the product owner's handover, not a working game. It contains original screen references, design requirements, review criteria and reusable Claude Code project agents.

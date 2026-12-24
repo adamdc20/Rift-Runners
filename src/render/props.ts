@@ -14,8 +14,16 @@ export function tree(b: Batch, r: R, s = 1, detail = 2): void {
   b.tube('paint', 0.13, 0.24, 1.3, { p: [0, 0.6, 0], r: [0, 0, lean * 0.5] }, P('#a06d49', '#6d4330'), 8);
   b.tube('paint', 0.07, 0.12, 1, { p: [-0.38, 1.4, 0.05], r: [0.1, 0, 0.75] }, P('#a06d49', '#8b5a3c'), 7);
   b.tube('paint', 0.07, 0.12, 0.95, { p: [0.34, 1.45, -0.05], r: [-0.15, 0, -0.7] }, P('#a06d49', '#8b5a3c'), 7);
-  const blobs: [number, number, number, number][] = [[0, 2.35, 0, 0.98], [-0.95, 1.95, 0.1, 0.72], [0.95, 2, -0.05, 0.76], [0.25, 2.05, 0.72, 0.62], [-0.3, 2.1, -0.7, 0.62], [0.42, 2.75, 0.15, 0.62]];
-  for (const [x, y, z, k] of blobs) b.ball('leaf', k * 1.12, k * 0.68, k, { p: [x + (r() - 0.5) * 0.2, y, z], r: [0, r() * 6, 0] }, P(r() < 0.5 ? '#b9d94c' : '#a5d048', '#3f8a3c', 0.12), detail);
+  // Dark inner masses, then clumps of lighter leaf tufts so the outline is ragged rather than smooth.
+  const blobs: [number, number, number, number][] = [[0, 2.35, 0, 0.92], [-0.95, 1.95, 0.1, 0.66], [0.95, 2, -0.05, 0.7], [0.1, 2.05, 0.6, 0.6], [-0.2, 2.1, -0.6, 0.6], [0.4, 2.75, 0.1, 0.58]];
+  for (const [x, y, z, k] of blobs) {
+    b.ball('leaf', k * 1.1, k * 0.66, k, { p: [x + (r() - 0.5) * 0.2, y, z], r: [0, r() * 6, 0] }, P('#86bf42', '#2f7a3c', 0.1), 1);
+    for (let i = 0; i < (detail > 1 ? 9 : 2); i++) {
+      const a = r() * 6.3, e = r() * 1.2 - 0.15, q = Math.cos(e), t = 0.15 + r() * 0.1;
+      b.ball('leaf', t * 1.5, t * 0.8, t * 1.1, { p: [x + Math.cos(a) * k * 1.02 * q, y + Math.sin(e) * k * 0.62, z + Math.sin(a) * k * 0.94 * q], r: [Math.sin(a) * 0.6, -a, -Math.cos(a) * 0.5] }, P(r() < 0.5 ? '#cde65a' : '#aad548', '#6fae3e', 0.16), 0);
+    }
+  }
+  if (detail > 1) for (let i = 0; i < 12; i++) { const a = r() * 6.3, [x, y, z, k] = blobs[Math.floor(r() * 6)]; b.ball('paint', 0.09, 0.06, 0.09, { p: [x + Math.cos(a) * k * 1.1, y + r() * k * 0.5, z + Math.sin(a) * k * 1.05], r: [r(), r() * 6, r()] }, P(C.bloomPink, C.bloom, 0.2), -1); }
   b.pop();
 }
 export function bush(b: Batch, r: R, s = 1): void {
@@ -195,6 +203,18 @@ export function platform(b: Batch, look: Look, disc: boolean, hx: number, hz: nu
     }
     // Teal inlays down both sides, like runway lights
     if (look === 'terrace') for (const s of [-1, 1]) for (let z = -hz + 1; z < hz - 0.4; z += 2.1) b.box('glow', 0.2, 0.05, 1.05, { p: [s * (hx - 1.05), 0.005, z] }, P(C.teal, C.tealBright), 0.02);
+    if (look === 'terrace') {
+      // Worn border slabs, a warm centre walk with medallions, moss and fallen petals break up the paving.
+      for (const s of [-1, 1]) for (let z = -hz + 0.7; z < hz - 0.3; z += 1.42) b.box('brick', 0.72, 0.1, 1.34, { p: [s * (hx - 0.42), 0.0, z], r: [0, (r() - 0.5) * 0.05, 0] }, P(C.stone, C.stoneWarm, 0.22), 0.05);
+      for (let z = -hz + 1; z < hz - 0.6; z += 1.5) for (const x of [-0.78, 0.78]) b.box('brick', 1.46, 0.06, 1.4, { p: [x, -0.005, z] }, P('#e9b98a', C.stoneWarm, 0.2), 0.03);
+      if (hz > 4) for (const z of [0]) {
+        b.tube('brick', 2.1, 2.1, 0.06, { p: [0, 0.0, z] }, P(C.stoneLight, C.stone), 28);
+        b.add('glow', new THREE.RingGeometry(1.72, 1.84, 36).rotateX(-Math.PI / 2), { p: [0, 0.037, z] }, P(C.teal));
+        for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.283; b.box('paint', 0.2, 0.03, i % 2 ? 0.7 : 1.15, { p: [Math.sin(a) * 0.75, 0.028, z + Math.cos(a) * 0.75], r: [0, a, 0] }, P(i % 2 ? C.amber : '#8D72DA', undefined, 0.1), 0.01); }
+      }
+      for (let i = 0; i < hz * 1.6; i++) { const s = r() < 0.5 ? -1 : 1, x = s * (hx - 0.6 - r() * r() * hx * 0.55), z = (r() * 2 - 1) * hz * 0.92; b.ball('leaf', 0.25 + r() * 0.4, 0.045, 0.2 + r() * 0.3, { p: [x, 0.01, z], r: [0, r() * 6, 0] }, P('#9ccc4e', '#6fae3e', 0.2), 0); }
+      for (let i = 0; i < hz * 3; i++) b.ball('paint', 0.08, 0.015, 0.05, { p: [(r() * 2 - 1) * hx * 0.85, 0.035, (r() * 2 - 1) * hz * 0.92], r: [0, r() * 6, 0] }, P(r() < 0.6 ? C.bloomPink : C.bloom, undefined, 0.2), -1);
+    }
     edgePlants(b, r, (t) => { // the two sides and the edge facing the player
       const L = hz * 4 + hx * 2, q = t * L;
       return q < hz * 2 ? [-hx, -hz + q] : q < hz * 4 ? [hx, -hz + (q - hz * 2)] : [-hx + (q - hz * 4), hz];
@@ -242,7 +262,12 @@ export function farIsland(b: Batch, seed: number): void {
   const r = rng(seed), R = 6 + r() * 3;
   b.tube('grass', R, R * 0.96, 0.7, { p: [0, -0.35, 0] }, P('#a4d650', '#6fae3e'), 16);
   b.tube('brick', R * 0.97, R * 0.86, 1.6, { p: [0, -1.3, 0] }, P(C.stone, C.stoneDark), 16);
-  b.add('rock', crag(ring(R * 0.9, 14), R * 1.5, seed), { p: [0, -2, 0] }, P(C.rock, C.rockDeep));
+  // Layered cliffs: ledges that step inwards, each with its own moss line and hanging rock.
+  b.add('rock', crag(ring(R * 0.93, 13), R * 0.62, seed), { p: [0, -2, 0] }, P(C.stoneWarm, C.rock));
+  b.add('rock', crag(ring(R * 0.74, 11), R * 0.85, seed + 1), { p: [R * 0.06, -2 - R * 0.2, 0] }, P(C.rock, C.rockDeep));
+  b.add('rock', crag(ring(R * 0.5, 9), R * 1.15, seed + 2), { p: [-R * 0.08, -2 - R * 0.42, 0] }, P(C.rock, C.rockDeep));
+  for (const [q, f] of [[0.55, 0.35], [-0.6, 0.3]]) b.add('rock', crag(ring(R * 0.24, 7), R * 0.8, seed + 5 + q), { p: [q * R, -2.2, f * R] }, P(C.stoneWarm, C.rockDeep));
+  for (const x of [1.2, 2.2, 3.2]) b.ball('paint', 0.8, 0.42, 0.7, { p: [x, -0.05, R * 0.93] }, P('#ffffff', '#c9f1ff'), 0);
   const legs = 2.6 + r() * 2.4, half = 2.3;
   b.push({ p: [-R * 0.25, 0, -R * 0.2], r: [0, r() - 0.5, 0], s: 1 + r() * 0.4 });
   for (const x of [-half, half]) for (let i = 0; i < 3; i++) b.box('brick', 1.05 - (i % 2) * 0.1, legs / 3 - 0.05, 1.05, { p: [x, (i + 0.5) * (legs / 3), 0] }, P(C.stoneLight, C.stoneWarm, 0.1), 0.08);

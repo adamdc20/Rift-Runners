@@ -22,7 +22,7 @@ Scores are the lead's judgement (1 poor – 5 strong), not measurements.
 
 Why, in plain English:
 - We need one short platforming route, not a physics playground. A few hundred lines of purpose-written movement gives better "feel" and is easier to test than a general physics engine.
-- The whole game downloads in about the size of a couple of photographs, and works with no internet once loaded.
+- The whole game is a 290 KB compressed download (measured), and the web version works with no internet after the first visit (tested in Chromium; not yet on an iPhone).
 - Maths text in HTML stays sharp, scales, and can be read by assistive technology. Text inside a 3D engine's own GUI usually cannot.
 - Babylon.js would also work. Its extra features are mostly ones we would not use.
 - Godot is the best *native* option, but its web export is a poor fit for "try it in Safari this week".
@@ -37,12 +37,12 @@ Why, in plain English:
 | Drawing | `src/render` | **Yes – the only folder that does** |
 | Menus and maths panels | `src/ui` | No |
 
-If the iPhone web view proves too slow, `render` and `ui` are rewritten; maths content, rules, save format and level design carry over as a tested specification (a Godot move would still need them translated from TypeScript).
+If the iPhone web view proves too slow, `render`, `ui`, `input` and `platform` are rebuilt. A Godot move would also need maths, rules and progress translated from TypeScript, using today's tests as the specification. So "without starting again" is a **belief until a real iPhone trial**, not a fact.
 
 ## iOS path
 1. Now: Safari on a real iPhone and iPad.
 2. Before any second world: a Capacitor trial app (needs a Mac with Xcode and the owner's approval), checking frame rate, memory, background/resume, rotation, offline and whether saved progress survives.
-3. Go/no-go: hold at least 30 frames per second for 60 seconds on the agreed oldest device. If not, first reduce quality, then reconsider native export.
+3. Go/no-go: hold at least 30 frames per second for 60 seconds on the agreed oldest device (**the owner still needs to name it**). If not, first reduce quality, then reconsider native export.
 
 ## Known constraints
 - Apple may reject apps that are merely a repackaged website (guideline 4.2). This is a self-contained game, but acceptance is **not guaranteed**.

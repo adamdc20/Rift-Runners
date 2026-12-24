@@ -14,7 +14,7 @@ function tex(c: HTMLCanvasElement, repeat = true): THREE.CanvasTexture {
 }
 /** One hand-painted-looking stone: lit top-left edge, shaded bottom-right, light mottling. */
 function stone(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, rnd: () => number, gap: number, soft: number): void {
-  const L = 232 + rnd() * 23 - 14, warm = rnd() * 10;
+  const L = 236 + rnd() * 16 - 9, warm = rnd() * 10;
   const X = x + gap / 2, Y = y + gap / 2, W = w - gap, H = h - gap;
   g.save();
   g.beginPath(); g.roundRect(X, Y, W, H, 7); g.clip();
@@ -23,9 +23,9 @@ function stone(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: 
     g.fillStyle = rnd() < 0.5 ? `rgba(255,255,255,${0.05 + rnd() * 0.09})` : `rgba(120,80,60,${0.03 + rnd() * 0.06})`;
     g.beginPath(); g.ellipse(X + rnd() * W, Y + rnd() * H, 8 + rnd() * W * 0.25, 5 + rnd() * H * 0.2, rnd() * 3, 0, 7); g.fill();
   }
-  g.lineWidth = soft; g.strokeStyle = 'rgba(255,255,255,.55)';
+  g.lineWidth = soft; g.strokeStyle = 'rgba(255,255,255,.4)';
   g.beginPath(); g.moveTo(X + 2, Y + H); g.lineTo(X + 2, Y + 2); g.lineTo(X + W, Y + 2); g.stroke();
-  g.strokeStyle = 'rgba(110,62,50,.34)';
+  g.strokeStyle = 'rgba(110,62,50,.2)';
   g.beginPath(); g.moveTo(X + W - 1, Y); g.lineTo(X + W - 1, Y + H - 1); g.lineTo(X, Y + H - 1); g.stroke();
   if (rnd() < 0.18) { // hairline crack
     g.strokeStyle = 'rgba(110,62,50,.35)'; g.lineWidth = 1.6; g.beginPath();
@@ -37,7 +37,7 @@ function stone(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: 
 }
 export function paving(): THREE.CanvasTexture {
   const S = 512, [c, g] = canvas(S, S), rnd = rng(11);
-  g.fillStyle = '#9c7f70'; g.fillRect(0, 0, S, S);
+  g.fillStyle = '#b89c88'; g.fillRect(0, 0, S, S);
   // Irregular flagstones that still tile: rows of varied widths.
   const rows = [118, 142, 110, 142];
   let y = 0;
@@ -177,7 +177,7 @@ export class Sign {
       const q = H * 0.14, x = W - k * 1.0, y = k * 1.1; g.beginPath(); g.moveTo(x - q, y); g.lineTo(x - q * 0.2, y + q * 0.8); g.lineTo(x + q, y - q * 0.8); g.stroke();
     }
     const frac = text.includes('{');
-    drawMaths(g, text, W / 2, H / 2, H * (frac ? 0.52 : 0.56), W - k * 1.7, style === 'wrong' ? '#c9d2da' : '#F8F9FC');
+    drawMaths(g, text, W / 2, H / 2, H * (frac ? 0.63 : 0.56), W - k * 1.5, style === 'wrong' ? '#c9d2da' : '#F8F9FC');
     this.texture.needsUpdate = true;
   }
   redraw(): void { this.key = ''; }

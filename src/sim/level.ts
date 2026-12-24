@@ -307,14 +307,14 @@ export function buildLevel(seed: number, opt: LevelOptions): Level {
       checkpoint(2.4);
       rails(0.6, 9, 7.1); // left open further on for the long way round
       box('rail', 13.6, 7.1, 0.95, 0.22, 4, 0.95);
-      decor('tree', 2, 5.8, 0, 1); decor('flowers', 4, 5.9, 0, 1.1); decor('bush', 2, -5.8, 0, 1.2); decor('flowers', 6.4, -5.9, 0, 1);
+      decor('tree', 2, 5.8, 0, 1); decor('flowers', 4, 5.9, 0, 1.1); decor('bush', 2, -6.2, 0, 0.8); decor('flowers', 6.4, -5.9, 0, 1);
       const st = stationBase(e, 'gate', rounds, 9, 9.5);
       for (const side of [-1, 1]) box('wall', 16.6, side * 4.9, 2.9, 2.5, 0.75, 2.9);
       decor('arch', 16.6, 0, 0, 1);
       st.gateId = box('gate', 16.6, 0, 2.9, 2.4, 0.25, 2.9).id;
       st.robot = { ...at(14.2, 0), aside: at(13.4, 5.2) };
       st.sign = at(16.6, 0, 6.3);
-      [-4.4, 0, 4.4].forEach((r) => {
+      [-4.1, 0, 4.1].forEach((r) => {
         box('pedestal', 9.4 + Math.abs(r) * 0.15, r, 0.55, 0.62, 0.62, 0.55, { station: st.id });
         st.spots.push({ ...at(9.4 + Math.abs(r) * 0.15, r, 0.55), r: 1.75 });
       });
@@ -379,7 +379,7 @@ export function buildLevel(seed: number, opt: LevelOptions): Level {
   tip(1, 0, 6, 'move');
   rails(-1.4, 10.8, 6.3);
   box('rail', -1.7, 0, 0.95, 6.3, 0.22, 0.95);
-  decor('arch', 0.2, 0, 0, 1.15); decor('tree', 1.4, -5, 0, 1.2); decor('flowers', 4, -5, 0, 1.2); decor('bush', 1.6, 5, 0, 1.2);
+  decor('arch', 0.2, 0, 0, 1.2); decor('tree', 1.4, -5, 0, 1.2); decor('flowers', 4, -5, 0, 1.2); decor('bush', 1.6, 5, 0, 1.2);
   decor('flowers', 5.4, 5, 0, 1.2); decor('tree', 9.4, 5, 0, 0.9); decor('bush', 9.6, -5, 0, 1);
   decor('chevron', 8.6, 0); decor('chevron', 11.6, 0);
   node(1.5, 0); node(8, 0); node(13, 0);

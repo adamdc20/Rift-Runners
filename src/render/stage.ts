@@ -196,7 +196,7 @@ export class Stage {
     for (const d of L.decor) {
       const b = chunk(d.x, d.z).push({ p: [d.x, d.y, d.z], r: [0, -d.a, 0] }), q = rng(Math.floor(d.v * 1e6));
       if (d.kind === 'tree') props.tree(b, q, d.s); else if (d.kind === 'bush') props.bush(b, q, d.s); else if (d.kind === 'flowers') props.flowers(b, q, d.s);
-      else if (d.kind === 'arch') props.arch(b, q, d.s); else if (d.kind === 'signArch') props.signArch(b, q, d.s); else if (d.kind === 'column') props.column(b, q, 1.9 * d.s, 0.5);
+      else if (d.kind === 'arch') props.arch(b, q, d.s, d.s > 1.1 ? 4.7 : 2.9); else if (d.kind === 'signArch') props.signArch(b, q, d.s); else if (d.kind === 'column') props.column(b, q, 1.9 * d.s, 0.5);
       else if (d.kind === 'chevron') props.chevronMark(b, d.s); else if (d.kind === 'lamp') props.lamp(b); else if (d.kind === 'crate') { b.push({ s: d.s }); props.crate(b); b.pop(); }
       b.pop();
     }
@@ -236,7 +236,7 @@ export class Stage {
       g.position.set(n.x + Math.cos(n.a) * d * side + Math.sin(n.a) * f, n.y - 5 + r() * 13, n.z + Math.sin(n.a) * d * side - Math.cos(n.a) * f);
       g.rotation.y = (r() - 0.5) * 1.6; g.scale.setScalar(sc); this.level.add(g); this.far.push({ g, x: g.position.x, z: g.position.z, r: 12 });
       if (i % 3 !== 2) {
-        const w = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 17), new THREE.MeshBasicMaterial({ map: this.falls, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide }));
+        const w = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 17), new THREE.MeshBasicMaterial({ map: this.falls, transparent: true, opacity: 0.95, depthWrite: false, side: THREE.DoubleSide }));
         w.position.set(2.2, -8.6, 6.4 + sc); g.add(w);
       }
     }
@@ -250,20 +250,20 @@ export class Stage {
     q.set('?');
     const a: Sign[] = [], cells: THREE.Group[] = [];
     if (s.mechanic !== 'bridge') s.spots.forEach((o) => {
-      const g = new Sign(s.mechanic === 'paths' ? 3.7 : 2.1, s.mechanic === 'paths' ? 1.8 : 1.1, 150); face(g.mesh); this.level.add(g.mesh); a.push(g);
-      if (s.mechanic === 'paths') g.mesh.position.set(o.x, o.y + 1.35, o.z).addScaledVector(dir, 2.3);
+      const g = new Sign(s.mechanic === 'paths' ? 4.5 : 2.7, s.mechanic === 'paths' ? 2.35 : 1.5, 130); face(g.mesh); this.level.add(g.mesh); a.push(g);
+      if (s.mechanic === 'paths') g.mesh.position.set(o.x, o.y + 1.6, o.z).addScaledVector(dir, 2.3);
       else {
         const b = new Batch(2);
         b.tube('glow', 0.24, 0.24, 0.5, { p: [0, 0, 0] }, { c: '#8ffbee', c2: '#23C7B1' }, 16);
         for (const y of [-0.3, 0.3]) b.tube('paint', 0.3, 0.3, 0.14, { p: [0, y, 0] }, { c: '#5d6b7c' }, 16);
         const c = b.build(this.mats, false); c.position.set(o.x, o.y + 0.62, o.z); this.level.add(c); cells.push(c);
-        g.mesh.position.set(o.x, o.y + 1.75, o.z);
+        g.mesh.position.set(o.x, o.y + 1.95, o.z);
       }
     });
     this.signs.set(s.id, { q, a, cells, poof: [0, 0, 0] });
     if (s.robot) {
       const v = (p: { x: number; y: number; z: number }) => new THREE.Vector3(p.x, p.y, p.z);
-      const g = new Guardian(this.mats, v(s.robot), v(s.robot.aside), -s.a); this.robots.set(s.id, g); this.level.add(g.root);
+      const g = new Guardian(this.mats, v(s.robot).add(new THREE.Vector3(0, 2.15, 0)), v(s.robot.aside), -s.a); g.root.scale.setScalar(1.35); this.robots.set(s.id, g); this.level.add(g.root);
     }
     if (s.bridge) { const g = new THREE.Group(); g.position.set(s.bridge.x, s.bridge.y, s.bridge.z); g.rotation.y = -s.a; this.level.add(g); this.bridges.set(s.id, g); }
   }
@@ -281,6 +281,7 @@ export class Stage {
       fragmentShader: `uniform float t,on; varying vec2 u; void main(){ float r=length(u), a=atan(u.y,u.x);
         float w = sin(a*3. + r*9. - t*1.6)*.5+.5, w2 = sin(a*5. - r*13. - t*2.3)*.5+.5;
         vec3 c = mix(vec3(.05,.55,.62), vec3(.25,.95,.88), w*.7+.2*w2); c = mix(c, vec3(.93,1.,1.), smoothstep(.55,0.,r)*(.45+.5*on)+w*w2*.25);
+        float ring = smoothstep(.02,.0,abs(fract(r*3.5 - t*.12)-.5)*.28); c = mix(c, vec3(.96,1.,1.), ring*(.25+.45*on)*smoothstep(.12,.3,r));
         gl_FragColor = vec4(c*(.72+.28*on), smoothstep(1.,.93,r)*(.62+.36*on)); }`,
     });
     const disc = new THREE.Mesh(new THREE.CircleGeometry(2.55, 48), this.swirl); disc.position.y = 3.1; g.add(disc);
@@ -310,7 +311,7 @@ export class Stage {
     const s = this.signs.get(st.id)!;
     if (st.mechanic !== 'bridge') { const q = this.askedLabel(st, i); if (q) s.a[i].set(q, 'right'); s.poof[i] = 1; }
     s.q.set(solution, 'right');
-    const g = this.robots.get(st.id); if (g) { g.charge = 1; g.setMood('happy'); if (done) g.asideTo = 1; }
+    const g = this.robots.get(st.id); if (g) { g.charge = 1; g.setMood('happy'); if (done) { g.asideTo = 1; this.cheer = { t: 2.4, at: g.root.position }; } }
     if (done && st.mechanic === 'gate') s.a.forEach((a, k) => { a.mesh.visible = k === i; });
     const p = this.hero.root.position; this.burst(p.x, p.y + 1.4, p.z, 34, ['#F6B749', '#5ff5e2', '#ffffff', '#c3a6ff'], 5, 7);
   }
@@ -418,7 +419,7 @@ export class Stage {
 
   private updateCamera(dt: number, active: Station | null, focus: Station | null): void {
     const w = this.world!, p = w.player, c = this.cam, want = new THREE.Vector3(), aim = new THREE.Vector3();
-    this.pedestal.visible = this.view === 'wardrobe'; this.gems.visible = this.view === 'play' || this.view === 'results';
+    this.pedestal.visible = this.view === 'wardrobe'; this.gems.visible = this.view === 'play';
     this.level.visible = true;
     let snap = !c.ready;
     if (this.view === 'play' && focus?.bridge) {
@@ -442,16 +443,21 @@ export class Stage {
       const aspect = this.camera.aspect, wide = aspect < 1.6 ? 1.12 : 1; // iPad: step back slightly
       aim.set(p.x + Math.sin(yaw) * 2.2, p.y + 1.55 + c.up, p.z - Math.cos(yaw) * 2.2);
       want.set(p.x - Math.sin(yaw) * Math.cos(pitch) * len * wide, p.y + 0.6 + Math.sin(pitch) * len * wide, p.z + Math.cos(yaw) * Math.cos(pitch) * len * wide);
+      if (active?.mechanic === 'gate' && !low) { // keep all three cells between the thumbs
+        const side = ((p.x - active.x) * Math.cos(active.a) + (p.z - active.z) * Math.sin(active.a)) * 0.8;
+        for (const o of [aim, want]) { o.x -= Math.cos(active.a) * side; o.z -= Math.sin(active.a) * side; }
+      }
+      if (this.cheer && (this.cheer.t -= dt) > 0) { aim.lerp(this.cheer.at, 0.45); if (!snap) want.y += 0.5; } else this.cheer = null;
       want.y = Math.max(want.y, n.y - 2.2); // when falling, watch from above rather than diving into the rocks
     } else {
       const s = w.level.start, a = s.a, at = (f: number, r: number, u: number, o: THREE.Vector3) => o.set(s.x + Math.sin(a) * f + Math.cos(a) * r, s.y + u, s.z - Math.cos(a) * f + Math.sin(a) * r);
       const h = this.hero.root, sway = this.reducedMotion ? 0 : Math.sin(this.t * 0.35) * 0.25;
       snap ||= this.viewWas !== this.view;
       this.blob.visible = true;
-      if (this.view === 'home') { at(4.4, -1.75, 0, h.position); h.rotation.y = -a - 0.3; at(0.9, -0.55 + sway * 0.6, 1.55, want); at(14, 0.6, 1.7, aim); }
+      if (this.view === 'home') { at(4.4, -1.75, 0, h.position); h.rotation.y = -a - 0.3; at(0.1, -0.7 + sway * 0.6, 1.7, want); at(14, 0.4, 1.2, aim); }
       else if (this.view === 'wardrobe') { at(4.9, -1.15, 0.7, h.position); h.rotation.y = -a + Math.PI - 0.45 + (this.reducedMotion ? 0 : Math.sin(this.t * 0.5) * 0.55); at(0.2, 0.2, 2.3, want); at(4.9, 0.55, 1.5, aim); this.pedestal.position.copy(h.position); }
-      else { const e = w.level.portal; const pa = e.a; h.position.set(e.x - Math.sin(pa) * 3.4 - Math.cos(pa) * 1.2, e.y - 0.8, e.z + Math.cos(pa) * 3.4 - Math.sin(pa) * 1.2); h.rotation.y = -pa + Math.PI - 0.35;
-        want.set(h.position.x - Math.sin(pa) * 4.2 + Math.cos(pa) * 0.8, h.position.y + 1.25, h.position.z + Math.cos(pa) * 4.2 + Math.sin(pa) * 0.8); aim.set(h.position.x + Math.cos(pa) * 1.35, h.position.y + 1.35, h.position.z + Math.sin(pa) * 1.35); }
+      else { const e = w.level.portal; const pa = e.a; const put = (o: THREE.Vector3, f: number, r: number, u: number) => o.set(e.x + Math.sin(pa) * f + Math.cos(pa) * r, e.y + u, e.z - Math.cos(pa) * f + Math.sin(pa) * r);
+        const far = this.camera.aspect < 1.6 ? 1 : 0; put(h.position, -5.6, 0.1 + far * 0.4, -0.8); h.rotation.y = -pa + Math.PI - 0.2; put(want, -12 - far * 3, 1, 1.5); put(aim, 0, 5.2 + far * 0.6, 1.9); }
       this.blob.position.set(h.position.x, h.position.y + 0.04, h.position.z); this.blob.scale.setScalar(1.1);
     }
     const kp = snap ? 1 : 1 - Math.exp(-7 * dt), ky = snap ? 1 : 1 - Math.exp(-(p.grounded || this.view !== 'play' || p.vy < -9 ? 6 : 3.2) * dt);
@@ -468,6 +474,8 @@ export class Stage {
     this.sun.target.position.set(sx, f.y, sz); this.sun.position.set(sx - 9, f.y + 20, sz + 11);
   }
   private viewWas: View = 'home';
+  /** Briefly turn towards the Guardian when it is helped. */
+  private cheer: { t: number; at: THREE.Vector3 } | null = null;
   cut(): void { this.cam.ready = false; this.look.yaw = this.look.pitch = 0; }
 
   render(): void { if (!this.lost) this.renderer.render(this.scene, this.camera); }
