@@ -88,11 +88,16 @@ export class Mission {
     // After coaching: the same idea, one step gentler, with new numbers.
     const difficulty = (retry ? Math.max(1, ask.difficulty - 1) : ask.difficulty) as Difficulty;
     const question = generate({ year: snap.year, mechanic: station.mechanic, topic: ask.topic, difficulty, seed: retry ? seed : ask.seed });
-    this.current = { station, question, key, revisit: ask.revisit, misses: 0, usedHint: false, coached: retry > 0, feedback: '', pieces: [] };
+    this.current = { station, question, key, revisit: ask.revisit, misses: 0, usedHint: ask.help === 'hinted', coached: retry > 0 || ask.help === 'coached', feedback: '', pieces: [] };
     return this.current;
   }
 
-  hint(): void { if (this.current) this.current.usedHint = true; }
+  hint(): void { if (this.current) { this.current.usedHint = true; this.helped('hinted'); } }
+  /** Remember help already given, so leaving and coming back does not turn it into a first-try answer. */
+  private helped(help: 'hinted' | 'coached'): void {
+    const k = this.current!.key, a = this.snap.asked[k];
+    if (a && a.help !== 'coached' && a.help !== help) this.update({ asked: { ...this.snap.asked, [k]: { ...a, help } } });
+  }
 
   answer(option: number): AnswerResult {
     const c = this.current!, q = c.question as ChoiceQuestion, o = q.options[option];
@@ -111,7 +116,9 @@ export class Mission {
     const c = this.current!;
     c.misses++;
     c.feedback = feedback;
-    return c.misses >= MISSES[c.station.mechanic] ? { kind: 'coach', feedback, question: c.question } : { kind: 'wrong', feedback };
+    const coach = c.misses >= MISSES[c.station.mechanic];
+    this.helped(coach ? 'coached' : 'hinted');
+    return coach ? { kind: 'coach', feedback, question: c.question } : { kind: 'wrong', feedback };
   }
 
   private retries = 0;

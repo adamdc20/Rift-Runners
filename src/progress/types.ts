@@ -66,7 +66,7 @@ export interface MissionSnapshot {
   results: QuestionResult[];
   crystals: number[]; // collected crystal ids
   /** Topic + difficulty chosen for each question key when first asked, so resume asks the same thing. */
-  asked: Record<string, { topic: string; difficulty: Difficulty; seed: number; revisit: boolean }>;
+  asked: Record<string, { topic: string; difficulty: Difficulty; seed: number; revisit: boolean; help?: 'hinted' | 'coached' }>;
 }
 
 export interface SaveData {

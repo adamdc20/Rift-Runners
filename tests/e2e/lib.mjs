@@ -39,20 +39,22 @@ export async function touchDriver(p) {
   const cdp = await p.context().newCDPSession(p), v = p.viewportSize(), O = { x: 108, y: v.height - 94 }, J = { x: v.width - 80, y: v.height - 80 };
   let stick = null, jump = false; const pts = () => [...(stick ? [{ ...stick, id: 1 }] : []), ...(jump ? [{ ...J, id: 2 }] : [])];
   const send = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+  // Lifting one of two thumbs is a move event that leaves that point out; touchEnd always lifts both.
+  const lift = () => (pts().length ? send('touchMove', pts()) : send('touchEnd', []));
   return {
     multi: 0,
     async drive(a) {
       const want = Math.hypot(a.x, a.y) > 0.05;
       if (want && !stick) { stick = { ...O }; await send('touchStart', pts()); }
       if (want) { stick = { x: O.x + a.x * 48, y: O.y - a.y * 48 }; await send('touchMove', pts()); }
-      if (!want && stick) { stick = null; await send('touchEnd', pts()); }
-      if (a.jump && jump) { jump = false; await send('touchEnd', pts()); }
+      if (!want && stick) { stick = null; await lift(); }
+      if (a.jump && jump) { jump = false; await lift(); }
       if (a.jump && !jump) { jump = true; await send('touchStart', pts()); if (stick) this.multi++; }
-      else if (!a.hold && !a.jump && jump) { jump = false; await send('touchEnd', pts()); }
+      else if (!a.hold && !a.jump && jump) { jump = false; await lift(); }
     },
     async act() { await this.release(); const b = await p.$('#action.on'); if (b) { const r = await b.boundingBox(); if (r) await p.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); } },
-    async release() { stick = null; jump = false; await send('touchEnd', []); },
-    async cancel() { stick = null; jump = false; await send('touchCancel', []); },
+    async release() { if (!stick && !jump) return; stick = null; jump = false; await send('touchEnd', []); },
+    async cancel() { if (!stick && !jump) return; stick = null; jump = false; await send('touchCancel', []); },
   };
 }
 export function keyDriver(p) {
@@ -66,26 +68,26 @@ export function keyDriver(p) {
 }
 /** Plays until results. `plan(question)` returns 'right' | 'wrong' | 'hint' for each decision. */
 export async function playThrough(g, driver, { plan = () => 'right', onEvent = async () => {}, limit = 150 } = {}) {
-  const { p } = g, t0 = Date.now(); let lastKey = '';
+  const { p } = g, t0 = performance.now(); let lastKey = '';
   const seen = new Set();
-  while ((Date.now() - t0) / 1000 < limit) {
+  while ((performance.now() - t0) / 1000 < limit) {
     const s = await p.evaluate((w) => { const s = window.__rr.state(); return { screen: s.screen, modal: s.modal, q: s.question, cp: s.checkpoint, a: s.screen === 'play' && !s.modal ? window.__rr.advise(w) : null }; }, lastKey);
-    if (s.screen === 'results') { await driver.release(); return { ok: true, seconds: (Date.now() - t0) / 1000 }; }
+    if (s.screen === 'results') { await driver.release(); return { ok: true, seconds: (performance.now() - t0) / 1000 }; }
     if (s.q) {
       const what = plan(s.q);
-      if (!seen.has(s.q.id)) { seen.add(s.q.id); await onEvent('question', s.q); }
-      if (what === 'hint' && !seen.has('hint' + s.q.id) && !s.modal) { seen.add('hint' + s.q.id); await driver.release(); await click(p, 'hint'); await onEvent('hint', s.q); await click(p, 'hint-ok'); continue; }
+      if (!seen.has(s.q.id)) { seen.add(s.q.id); await driver.release(); await onEvent('question', s.q); }
+      if (what === 'hint' && !seen.has('hint' + s.q.id) && !s.modal && await p.$('#question.on')) { seen.add('hint' + s.q.id); await driver.release(); await click(p, 'hint'); await onEvent('hint', s.q); await click(p, 'hint-ok'); continue; }
       lastKey = what === 'wrong' ? 'wrong' : 'right';
       if (s.modal === 'coach') { await onEvent('coach', s.q); await click(p, 'coach-ok'); continue; }
       if (s.modal === 'bridge') {
         const pick = what === 'wrong' ? [s.q.solution[0]] : s.q.solution;
         while (!(await p.$eval('[data-id=undo]', (b) => b.disabled))) await click(p, 'undo');
         for (const m of pick) await click(p, `module-${m}`);
-        await onEvent('bridge', s.q); await click(p, 'test'); await p.waitForTimeout(500); await onEvent(what === 'wrong' ? 'bridge-wrong' : 'bridge-built', s.q); continue;
+        await onEvent('bridge', s.q); await click(p, 'test'); await p.waitForTimeout(900); await onEvent(what === 'wrong' ? 'bridge-wrong' : 'bridge-built', s.q); continue;
       }
     }
     if (s.modal) { await onEvent('modal-' + s.modal, s.q); await p.waitForTimeout(100); continue; }
-    if (s.a?.act) { await driver.act(); await p.waitForTimeout(120); await onEvent('acted', s.q); continue; }
+    if (s.a?.act) { await driver.act(); await driver.release(); await p.waitForTimeout(120); await onEvent('acted', s.q); continue; }
     if (s.a) await driver.drive(s.a);
     await p.waitForTimeout(12);
   }

@@ -165,17 +165,28 @@ export class App {
     if (r.kind === 'correct') {
       this.sfx.play('right');
       this.stage.markRight(s, option, solved(asked.question), r.stationDone);
-      if (s.mechanic === 'bridge') { this.building = null; this.resume(); }
+      if (s.mechanic === 'bridge') this.watchBridge(() => this.resume());
       this.ui.solved(asked, r.outcome); this.solvedNote = 7;
       return;
     }
     this.sfx.play('wrong');
+    const next = () => {
+      if (r.kind === 'coach') { this.modalName = 'coach'; this.controls.setEnabled(false); this.ui.coach(asked, r.feedback); }
+      else if (s.mechanic === 'bridge') { this.modalName = 'bridge'; this.ui.bridge(asked, r.feedback); }
+    };
     if (s.mechanic === 'bridge') {
-      if (r.check?.reason !== 'empty') setTimeout(() => { if (this.mission === m && w.states[s.id].phase === 'open') this.stage.clearBridge(s); }, 2600);
-      if (r.kind === 'wrong') { this.ui.bridge(asked, r.feedback); return; }
-    } else this.stage.markWrong(s, option);
-    if (r.kind === 'coach') { this.modalName = 'coach'; this.controls.setEnabled(false); this.ui.coach(asked, r.feedback); } else this.ui.question(asked);
+      if (r.check?.reason === 'empty') return next();
+      this.ui.question(asked); this.watchBridge(() => { if (w.states[s.id].phase === 'open') this.stage.clearBridge(s); next(); });
+      return;
+    }
+    this.stage.markWrong(s, option);
+    if (r.kind === 'coach') next(); else this.ui.question(asked);
   }
+  /** Clear the panel for a moment so the pieces can be seen landing in the gap. */
+  private watchBridge(then: () => void): void {
+    const m = this.mission; this.ui.closeModal(); this.modalName = 'testing'; this.watching = 2.6; this.afterWatch = () => { if (this.mission === m) then(); };
+  }
+  private watching = 0; private afterWatch: () => void = () => {};
   /** Worked example closed: a new, gentler question of the same kind. */
   coached(): void {
     const m = this.mission!; const a = m.afterCoaching(); this.present(a);
@@ -198,6 +209,7 @@ export class App {
       while (this.acc >= STEP && this.playing) { this.acc -= STEP; this.tick(); }
       if (ms < 250 && this.stage.watchSpeed(ms) && this.save.settings.quality === 'auto') this.resize();
     } else this.acc = 0;
+    if (this.watching > 0 && (this.watching -= dt) <= 0) { const f = this.afterWatch; this.afterWatch = () => {}; if (this.modalName === 'testing') f(); }
     const m = this.mission, act = m && this.screen === 'play' ? m.current?.station ?? null : null, spot = act && m ? m.world.reachable(act) : -1;
     if (this.screen === 'play' && m) {
       const l = this.controls.takeLook(); this.stage.turnCamera(l.x, l.y);

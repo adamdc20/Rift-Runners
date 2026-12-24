@@ -10,7 +10,9 @@
     "build:test": "vite build --mode test --outDir dist-test",
     "preview": "vite preview --host",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "check:release": "node scripts/check-release.mjs",
+    "test:e2e": "npm run build:test && node tests/e2e/robustness.mjs && node tests/e2e/menus.mjs && node tests/e2e/touch-mission.mjs && node tests/e2e/keyboard-mission.mjs && npm run build && node tests/e2e/offline.mjs"
   },
   "dependencies": {
     "@fontsource/lexend": "5.3.1",

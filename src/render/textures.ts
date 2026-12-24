@@ -63,11 +63,11 @@ export function blocks(): THREE.CanvasTexture {
 }
 export function dabs(kind: 'leaf' | 'grass'): THREE.CanvasTexture {
   const S = 256, [c, g] = canvas(S, S), rnd = rng(kind === 'leaf' ? 3 : 8);
-  g.fillStyle = kind === 'leaf' ? '#d2d2d2' : '#e6e6e6'; g.fillRect(0, 0, S, S);
+  g.fillStyle = kind === 'leaf' ? '#dcdcdc' : '#e6e6e6'; g.fillRect(0, 0, S, S);
   for (let i = 0; i < (kind === 'leaf' ? 420 : 300); i++) {
-    const v = kind === 'leaf' ? 178 + rnd() * 77 : 205 + rnd() * 50;
+    const v = kind === 'leaf' ? 200 + rnd() * 55 : 205 + rnd() * 50;
     g.fillStyle = `rgba(${v},${v},${v * 0.94},.75)`;
-    const x = rnd() * S, y = rnd() * S, a = rnd() * 6.3, l = kind === 'leaf' ? 11 + rnd() * 9 : 4 + rnd() * 5;
+    const x = rnd() * S, y = rnd() * S, a = rnd() * 6.3, l = kind === 'leaf' ? 13 + rnd() * 9 : 4 + rnd() * 5;
     for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) {
       if (x + ox < -20 || x + ox > S + 20 || y + oy < -20 || y + oy > S + 20) continue;
       g.beginPath(); g.ellipse(x + ox, y + oy, l, l * 0.48, a, 0, 7); g.fill();

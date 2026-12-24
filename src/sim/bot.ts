@@ -9,7 +9,7 @@ export class Bot {
   private stuck = 0;
   private last = '';
   private prevJump = false;
-  constructor(private w: World) { this.resync(); }
+  constructor(private w: World, private early = 0.6) { this.resync(); }
 
   resync(): void { this.target = this.w.nodeIndex; }
 
@@ -54,7 +54,7 @@ export class Bot {
     if (l > 0.25) { const k = Math.min(1, l / 1.2); out.x = (dx / l) * k; out.z = (dz / l) * k; }
     if (p.grounded && l > 0.6) {
       const ux = dx / l, uz = dz / l;
-      const ahead = w.groundAt(p.x + ux * 0.6, p.z + uz * 0.6, p.y + 0.5, 0.05);
+      const ahead = w.groundAt(p.x + ux * this.early, p.z + uz * this.early, p.y + 0.5, 0.05);
       const wall = this.blocked(ux, uz);
       if (!ahead || p.y - ahead.y > 1.2 || wall) out.jumpPressed = true;
       for (const s of L.sweepers) {

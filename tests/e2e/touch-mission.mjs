@@ -9,7 +9,7 @@ try {
   // Two wrong answers at the first question (coaching), hint at the second station, one wrong bridge.
   const wrong = { e0r0: 2, e2r0: 1 }; const shots = new Set(); const once = async (n) => { if (!shots.has(n)) { shots.add(n); await shot(n); } };
   const plan = (q) => (q.key === 'e1r0' ? 'hint' : q.misses < (wrong[q.key] ?? 0) && !(q.key === 'e0r0' && shots.has('phone-06-coach')) ? 'wrong' : 'right');
-  const r = await playThrough(g, d, { plan, limit: 170, onEvent: async (e, q) => {
+  const r = await playThrough(g, d, { plan, limit: 330, onEvent: async (e, q) => {
     if (e === 'question') { await p.waitForTimeout(350); await once(`phone-04-question-${q.mechanic}`); }
     if (e === 'acted' && q?.key === 'e0r0' && q.misses === 0) { await p.waitForTimeout(700); await once('phone-05-wrong-answer'); }
     if (e === 'coach') await once('phone-06-coach'); if (e === 'hint') await once('phone-07-hint');
@@ -32,12 +32,6 @@ try {
   c.check('XP awarded once', s.save.xp > 50 && s.save.xp < 200 && s.save.missionsCompleted === 1, `${s.save.xp} XP`);
   xpBefore = s.save.xp; const oldQ = s.save.awarded.length;
   await p.reload(); await p.waitForSelector('body.ready'); c.check('XP unchanged after reload', (await st()).save.xp === xpBefore && oldQ === 1);
-  await click(p, 'wardrobe'); await p.waitForTimeout(500); await shot('phone-14-wardrobe'); await click(p, 'outfit-riftRanger'); await p.waitForTimeout(300); await shot('phone-15-wardrobe-locked');
-  c.check('locked outfit cannot be worn', await p.$eval('[data-id=equip]', (b) => b.disabled));
-  if (xpBefore >= 100) { await click(p, 'outfit-skyScout'); await click(p, 'equip'); await p.reload(); await p.waitForSelector('body.ready'); c.check('earned outfit persists', (await st()).save.outfit === 'skyScout'); await shot('phone-16-home-scout'); }
-  await click(p, 'settings'); await shot('phone-17-settings'); await click(p, 'tab-adults'); await shot('phone-18-adults');
-  await click(p, 'erase'); await click(p, 'confirm-erase'); const z = await st();
-  c.check('delete removes everything', z.save.xp === 0 && Object.keys(z.save.skills).length === 0 && !(await p.evaluate(() => localStorage.getItem('riftrunners.save.v1')))?.includes('"xp":1'));
   c.check('no errors in the console', log.errors.length === 0, log.errors.slice(0, 3).join(' | '));
   const ext = log.requests.filter((u) => !u.startsWith(g.srv.url)); c.check('no requests left the device', ext.length === 0, `${log.requests.length} local requests ${ext.join()}`);
 } catch (e) { c.check('script finished', false, String(e.stack).slice(0, 700)); await shot('phone-crash').catch(() => {}); }

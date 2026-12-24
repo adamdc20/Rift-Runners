@@ -154,7 +154,7 @@ export class Hero {
       const h = Math.sin(this.t * 5);
       bob = Math.max(0, h) * 0.12;
       to(this.torso, -0.08, 0.1, 0.05); to(this.head, -0.15 + h * 0.05, 0, 0);
-      to(this.armR, 2.95, 0, -0.25 + h * 0.08); to(this.foreR, 0.35); to(this.armL, 0.7, 0, -0.55); to(this.foreL, 1.6);
+      to(this.armR, 0.25, 0, 2.65 + h * 0.1); to(this.foreR, 0.2); to(this.armL, 0.7, 0, -0.55); to(this.foreL, 1.6);
       to(this.legL, 0.05, 0, -0.12); to(this.legR, 0.05, 0, 0.12); to(this.shinL, -0.05); to(this.shinR, -0.05);
     } else if (!p.grounded) {
       if (p.gliding) {

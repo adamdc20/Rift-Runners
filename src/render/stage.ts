@@ -73,6 +73,7 @@ export class Stage {
       glow: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }),
       glass: new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.86 }),
     };
+    for (const m of Object.values(this.mats)) this.seeThrough(m);
     this.falls = water();
 
     this.scene.add(new THREE.HemisphereLight('#d9f1ff', '#c79a7a', 1.75));
@@ -94,6 +95,25 @@ export class Stage {
 
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; });
     canvas.addEventListener('webglcontextrestored', () => { this.lost = false; });
+  }
+
+  private eye = { value: new THREE.Vector3() }; private who = { value: new THREE.Vector3(0, -999, 0) };
+  /** Trees, arches and walls that come between the camera and the explorer dissolve into a fine dot pattern. */
+  private seeThrough(m: THREE.Material): void {
+    m.onBeforeCompile = (s) => {
+      s.uniforms.uEye = this.eye; s.uniforms.uWho = this.who;
+      s.vertexShader = s.vertexShader.replace('void main() {', 'varying vec3 vAt;\nvoid main() {').replace('#include <project_vertex>', '#include <project_vertex>\nvAt = (modelMatrix * vec4(transformed, 1.)).xyz;');
+      s.fragmentShader = s.fragmentShader.replace('void main() {', `varying vec3 vAt; uniform vec3 uEye, uWho;
+        void main() {
+          if (vAt.y > uWho.y - .75) {
+            vec3 ray = uWho - uEye, q = vAt - uEye; float len = length(ray), t = dot(q, ray) / len;
+            if (t > 0. && t < len - 1.3) {
+              float off = length(q - ray * (t / len)), keep = smoothstep(.75, 1.7, off) + smoothstep(len - 1.9, len - 1.3, t);
+              vec2 g = mod(floor(gl_FragCoord.xy / 2.), 2.); float dots = (g.x * 2. + g.y * 3. - g.x * g.y * 4. + .5) / 4.;
+              if (keep < dots) discard;
+            }
+          }`);
+    };
   }
 
   // ------------------------------------------------------------------ set dressing
@@ -152,7 +172,7 @@ export class Stage {
     b.tube('pave', 1.75, 1.75, 0.2, { p: [0, -0.1, 0] }, { c: C.stoneLight }, 36);
     b.tube('brick', 1.9, 2.1, 0.5, { p: [0, -0.42, 0] }, { c: C.stone, c2: C.stoneDark }, 36);
     b.add('glow', new THREE.TorusGeometry(1.76, 0.07, 8, 44), { p: [0, -0.03, 0], r: [Math.PI / 2, 0, 0] }, { c: C.tealBright });
-    this.pedestal = b.build(this.mats); this.pedestal.visible = false; this.scene.add(this.pedestal);
+    this.pedestal = b.build(this.mats); this.pedestal.scale.set(0.62, 1, 0.62); this.pedestal.visible = false; this.scene.add(this.pedestal);
   }
 
   // ------------------------------------------------------------------ building a level
@@ -231,7 +251,7 @@ export class Stage {
     const a: Sign[] = [], cells: THREE.Group[] = [];
     if (s.mechanic !== 'bridge') s.spots.forEach((o) => {
       const g = new Sign(s.mechanic === 'paths' ? 3.7 : 2.1, s.mechanic === 'paths' ? 1.8 : 1.1, 150); face(g.mesh); this.level.add(g.mesh); a.push(g);
-      if (s.mechanic === 'paths') g.mesh.position.set(o.x, o.y + 2, o.z).addScaledVector(dir, 2.3);
+      if (s.mechanic === 'paths') g.mesh.position.set(o.x, o.y + 1.35, o.z).addScaledVector(dir, 2.3);
       else {
         const b = new Batch(2);
         b.tube('glow', 0.24, 0.24, 0.5, { p: [0, 0, 0] }, { c: '#8ffbee', c2: '#23C7B1' }, 16);
@@ -363,6 +383,9 @@ export class Stage {
     });
     this.gems.instanceMatrix.needsUpdate = true;
     this.robots.forEach((r) => r.update(dt, this.reducedMotion));
+    // Signs that slip between the camera and the explorer fade away instead of filling the screen.
+    const near = this.camera.position.distanceTo(h.position);
+    this.signs.forEach((s) => s.a.forEach((a) => { const d = this.camera.position.distanceTo(a.mesh.position); a.mesh.material.opacity = clamp((d - near * 0.45) / 1.6, 0, 1); }));
     this.signs.forEach((s) => s.cells.forEach((c, i) => { c.rotation.y += dt; if (s.poof[i] > 0) c.scale.setScalar(Math.max(0.01, c.scale.x - dt * 3)); else c.scale.setScalar(Math.min(1, c.scale.x + dt * 3)); }));
     this.bridges.forEach((g) => g.children.forEach((c) => { c.userData.drop = Math.max(0, c.userData.drop - dt * 11); c.position.y = c.userData.drop; }));
     this.flags.forEach((g, id) => { const mt = (g.children[0] as THREE.Mesh).material as THREE.MeshBasicMaterial; mt.color.set(id <= w.checkpoint ? '#5ff5e2' : '#f3fbff'); });
@@ -394,7 +417,7 @@ export class Stage {
 
   private updateCamera(dt: number, active: Station | null, focus: Station | null): void {
     const w = this.world!, p = w.player, c = this.cam, want = new THREE.Vector3(), aim = new THREE.Vector3();
-    this.pedestal.visible = this.view === 'wardrobe';
+    this.pedestal.visible = this.view === 'wardrobe'; this.gems.visible = this.view === 'play' || this.view === 'results';
     this.level.visible = true;
     let snap = !c.ready;
     if (this.view === 'play' && focus?.bridge) {
@@ -410,21 +433,24 @@ export class Stage {
       if (snap) this.camYaw = base; else { d = Math.atan2(Math.sin(d), Math.cos(d)); this.camYaw += d * (1 - Math.exp(-1.9 * dt)); }
       const kd = 1 - Math.exp(-1.8 * dt);
       const low = p.y < n.y - 3; // in the retry garden: come in closer, look slightly down
-      c.dist += ((low ? 8.5 : n.dist) - c.dist) * (snap ? 1 : kd); c.high += ((low ? 3.4 : n.high) - c.high) * (snap ? 1 : kd);
+      // At a gateway, hang back so the three energy cells stay in view even beside the robot.
+      const past = active?.mechanic === 'gate' && !low ? Math.max(0, (p.x - active.x) * Math.sin(active.a) - (p.z - active.z) * Math.cos(active.a) - 5.5) : 0;
+      c.dist += ((low ? 8.5 : n.dist + past) - c.dist) * (snap ? 1 : kd); c.high += ((low ? 3.4 : n.high) - c.high) * (snap ? 1 : kd);
       c.up += ((active && !low ? 1.3 : 0) - c.up) * (snap ? 1 : kd); // puzzles: leave room above for the question card
       const yaw = this.camYaw + this.look.yaw, pitch = Math.atan2(c.high, c.dist) + this.look.pitch, len = Math.hypot(c.dist, c.high);
       const aspect = this.camera.aspect, wide = aspect < 1.6 ? 1.12 : 1; // iPad: step back slightly
       aim.set(p.x + Math.sin(yaw) * 2.2, p.y + 1.55 + c.up, p.z - Math.cos(yaw) * 2.2);
       want.set(p.x - Math.sin(yaw) * Math.cos(pitch) * len * wide, p.y + 0.6 + Math.sin(pitch) * len * wide, p.z + Math.cos(yaw) * Math.cos(pitch) * len * wide);
+      want.y = Math.max(want.y, n.y - 2.2); // when falling, watch from above rather than diving into the rocks
     } else {
       const s = w.level.start, a = s.a, at = (f: number, r: number, u: number, o: THREE.Vector3) => o.set(s.x + Math.sin(a) * f + Math.cos(a) * r, s.y + u, s.z - Math.cos(a) * f + Math.sin(a) * r);
       const h = this.hero.root, sway = this.reducedMotion ? 0 : Math.sin(this.t * 0.35) * 0.25;
       snap ||= this.viewWas !== this.view;
       this.blob.visible = true;
       if (this.view === 'home') { at(4.4, -1.75, 0, h.position); h.rotation.y = -a - 0.3; at(0.9, -0.55 + sway * 0.6, 1.55, want); at(14, 0.6, 1.7, aim); }
-      else if (this.view === 'wardrobe') { at(4.6, -0.2, 0.7, h.position); h.rotation.y = -a + Math.PI - 0.45 + (this.reducedMotion ? 0 : Math.sin(this.t * 0.5) * 0.55); at(0.4, 0.95, 2.1, want); at(4.6, 1.15, 1.62, aim); this.pedestal.position.copy(h.position); }
+      else if (this.view === 'wardrobe') { at(4.9, -1.15, 0.7, h.position); h.rotation.y = -a + Math.PI - 0.45 + (this.reducedMotion ? 0 : Math.sin(this.t * 0.5) * 0.55); at(0.2, 0.2, 2.3, want); at(4.9, 0.55, 1.5, aim); this.pedestal.position.copy(h.position); }
       else { const e = w.level.portal; const pa = e.a; h.position.set(e.x - Math.sin(pa) * 3.4 - Math.cos(pa) * 1.2, e.y - 0.8, e.z + Math.cos(pa) * 3.4 - Math.sin(pa) * 1.2); h.rotation.y = -pa + Math.PI - 0.35;
-        want.set(h.position.x - Math.sin(pa) * 4.2 + Math.cos(pa) * 0.8, h.position.y + 1.7, h.position.z + Math.cos(pa) * 4.2 + Math.sin(pa) * 0.8); aim.set(h.position.x + Math.cos(pa) * 1.35, h.position.y + 1.5, h.position.z + Math.sin(pa) * 1.35); }
+        want.set(h.position.x - Math.sin(pa) * 4.2 + Math.cos(pa) * 0.8, h.position.y + 1.25, h.position.z + Math.cos(pa) * 4.2 + Math.sin(pa) * 0.8); aim.set(h.position.x + Math.cos(pa) * 1.35, h.position.y + 1.35, h.position.z + Math.sin(pa) * 1.35); }
       this.blob.position.set(h.position.x, h.position.y + 0.04, h.position.z); this.blob.scale.setScalar(1.1);
     }
     const kp = snap ? 1 : 1 - Math.exp(-7 * dt), ky = snap ? 1 : 1 - Math.exp(-(p.grounded || this.view !== 'play' || p.vy < -9 ? 6 : 3.2) * dt);
@@ -432,6 +458,7 @@ export class Stage {
     c.aim.x += (aim.x - c.aim.x) * (snap ? 1 : 1 - Math.exp(-10 * dt)); c.aim.z += (aim.z - c.aim.z) * (snap ? 1 : 1 - Math.exp(-10 * dt)); c.aim.y += (aim.y - c.aim.y) * ky;
     c.ready = true; this.viewWas = this.view;
     this.camera.position.copy(c.pos); this.camera.lookAt(c.aim);
+    this.eye.value.copy(c.pos); const hp = this.hero.root.position; if (this.view === 'play') this.who.value.set(hp.x, hp.y + 1, hp.z); else this.who.value.set(0, 999, 0);
     this.sky.position.copy(c.pos); this.clouds.position.set(c.pos.x, 0, c.pos.z);
     this.mist.position.set(c.pos.x, Math.min(-16, c.pos.y - 27), c.pos.z);
     const mu = (this.mist.material as THREE.ShaderMaterial).uniforms; mu.t.value = this.reducedMotion ? 0 : this.t; mu.o.value.set(c.pos.x, c.pos.z);
@@ -481,8 +508,7 @@ export class Stage {
     for (const id of ids) {
       hero.dress(id); hero.update(0.5, REST, true);
       this.renderer.setRenderTarget(rt); this.renderer.clear(); this.renderer.render(scene, cam); this.renderer.readRenderTargetPixels(rt, 0, 0, W * 2, H * 2, buf);
-      const toS = (v: number) => { const x = v / 255; return Math.round(255 * (x <= 0.0031308 ? x * 12.92 : 1.055 * x ** (1 / 2.4) - 0.055)); };
-      for (let y = 0; y < H * 2; y++) for (let x = 0; x < W * 2; x++) { const i = (y * W * 2 + x) * 4, j = ((H * 2 - 1 - y) * W * 2 + x) * 4; for (let k = 0; k < 3; k++) img.data[j + k] = toS(buf[i + k]); img.data[j + 3] = buf[i + 3]; }
+      for (let y = 0; y < H * 2; y++) for (let x = 0; x < W * 2; x++) { const i = (y * W * 2 + x) * 4, j = ((H * 2 - 1 - y) * W * 2 + x) * 4; for (let k = 0; k < 3; k++) img.data[j + k] = buf[i + k]; img.data[j + 3] = buf[i + 3]; }
       g.putImageData(img, 0, 0); const q = c.getContext('2d')!; q.clearRect(0, 0, W, H); q.imageSmoothingQuality = 'high'; q.drawImage(big, 0, 0, W, H); out[id] = c.toDataURL('image/png');
     }
     this.renderer.setRenderTarget(null); this.renderer.setClearColor(C.sky, 1); rt.dispose();

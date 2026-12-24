@@ -117,7 +117,7 @@ export class UI {
           b.append(h('small', {}, app.save.outfit === o.id ? icon('tick') : un ? null : icon('lock'), app.save.outfit === o.id ? 'Wearing' : un ? 'Ready' : `Reach level ${o.unlockLevel}`));
           return b;
         })),
-        h('p', { class: 'fine' }, `You are level ${lv.level} with ${lv.into} of ${lv.span} XP. Finish missions to earn XP.`),
+        h('p', { class: 'fine' }, `You are level ${lv.level}. Earn ${lv.span - lv.into} more XP in missions to reach level ${lv.level + 1}.`),
         worn ? h('p', { class: 'worn' }, icon('tick'), 'You are wearing this') : btn('btn-main', open ? 'Wear this' : `Unlocks at level ${OUTFITS.find((o) => o.id === pick)!.unlockLevel}`, open ? 'tick' : 'lock', () => { app.wear(pick); this.show('wardrobe'); }, { id: 'equip', disabled: !open })));
   }
   private tab: 'game' | 'adults' = 'game';
@@ -173,9 +173,11 @@ export class UI {
   }
   questionVisible(on: boolean): void { this.card.classList.toggle('on', on); }
   solved(a: Asked, o: Outcome): void {
-    const praise = o === 'independent' ? 'Yes! You worked it out.' : o === 'hinted' ? 'Yes! You used the clue well.' : 'Yes! You stuck with it.';
+    const praise = o === 'independent' ? 'Yes! You worked it out.' : o === 'hinted' ? (a.usedHint ? 'Yes! You used the clue well.' : 'Yes! You kept going and got it.') : 'Yes! You stuck with it.';
     this.card.classList.remove('missed'); this.card.classList.add('on', 'solved');
-    this.card.replaceChildren(h('div', { class: 'q-main' }, h('p', { class: 'q-praise' }, icon('tick'), praise), h('p', { class: 'q-prompt' }, mathsText(a.question.explanation))));
+    const q = a.question; // for bridges, show the child's own sum rather than a model answer
+    const why = q.mechanic === 'bridge' ? `${a.pieces.map((id) => q.modules.find((m) => m.id === id)!.label.replace(/ m$/, '')).join(' + ')} = ${q.targetLabel}. A perfect fit!` : q.explanation;
+    this.card.replaceChildren(h('div', { class: 'q-main' }, h('p', { class: 'q-praise' }, icon('tick'), praise), h('p', { class: 'q-prompt' }, mathsText(why))));
   }
 
   // ------------------------------------------------------------------ dialogs
@@ -220,7 +222,7 @@ export class UI {
       chips,
       h('div', { class: 'modules' }, ...q.modules.map((m) => { const b = btn('module', '', null, () => { a.pieces.push(m.id); draw(); }, { id: `module-${m.id}` }); b.setAttribute('aria-label', `Add ${m.label}`); b.replaceChildren(mathsText(m.label)); return b; })),
       h('div', { class: 'row' }, btn('btn-square', 'Close', 'close', () => this.app.resume(), { iconOnly: true, id: 'b-close' }), btn('btn-hint', 'Hint', 'bulb', () => this.app.hint(), { id: 'b-hint' }), btn('btn-dark', 'Undo', 'undo', () => { a.pieces.pop(); draw(); }, { id: 'undo' }), btn('btn-main', 'Test bridge', 'hammer', () => this.app.testBridge(), { id: 'test' })));
-    this.modal('bridge', box); draw();
+    this.card.classList.remove('on'); this.modal('bridge', box); draw();
   }
   async loading(on: boolean): Promise<void> {
     this.cover.className = on ? 'on' : ''; this.cover.replaceChildren(on ? h('p', {}, 'Opening the rift…') : '');

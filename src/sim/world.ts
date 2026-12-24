@@ -106,6 +106,8 @@ export class World {
       const st = this.states[s.id];
       if (st.phase === 'solved' || st.phase === 'passed') continue;
       const inside = Math.hypot(p.x - s.zone.x, p.z - s.zone.z) < s.zone.r && Math.abs(p.y - s.y) < RETRY_DROP + 3;
+      // A new question waits until the explorer is safely standing at the puzzle.
+      if (st.phase === 'waiting' && (!p.grounded || Math.abs(p.y - s.y) > 1 || (p.x - s.x) * Math.sin(s.a) - (p.z - s.z) * Math.cos(s.a) < 0.4)) continue;
       if (inside) return s;
     }
     return null;
@@ -178,8 +180,8 @@ export class World {
     if (G) { p.x += G.vx * dt; p.z += G.vz * dt; p.y += G.vy * dt; }
 
     const mag = Math.min(1, Math.hypot(input.x, input.z));
-    p.buffer = input.jumpPressed ? 0.15 : Math.max(0, p.buffer - dt);
-    p.coyote = p.grounded ? 0.13 : Math.max(0, p.coyote - dt);
+    p.buffer = input.jumpPressed ? 0.2 : Math.max(0, p.buffer - dt);
+    p.coyote = p.grounded ? 0.2 : Math.max(0, p.coyote - dt);
     p.launch = Math.max(0, p.launch - dt);
     p.bumped = Math.max(0, p.bumped - dt);
 
@@ -256,11 +258,11 @@ export class World {
     const p = this.player;
     const nx = p.x + p.vx * dt, nz = p.z + p.vz * dt;
     p.x = nx; p.z = nz;
-    const lift = p.grounded ? 0.5 : p.vy <= 0 ? 0.75 : 0.3; // step up / ledge help
+    const lift = p.grounded ? 0.5 : p.vy <= 0 ? 1 : 0.3; // step up / ledge help
     for (const s of this.level.solids) {
       if (!s.on || s.y - p.y < 0.02 || s.y - s.h > p.y + HEIGHT || !this.over(s, p.x, p.z, RADIUS)) continue;
       const climb = s.y - p.y;
-      if (climb <= lift && s.look !== 'rail') {
+      if (climb <= lift && !['rail', 'wall', 'gate'].includes(s.look)) {
         if (this.over(s, p.x, p.z, FOOT)) { p.y = s.y; if (p.vy < 0) { p.vy = 0; } }
         continue;
       }
@@ -371,7 +373,9 @@ export class World {
     }
     const c = L.checkpoints[this.checkpoint];
     const floor = Math.min(c.y, L.nodes[this.nodeIndex].y) - 11;
-    if (p.y < floor) {
+    // Nothing below to land on: rescue early instead of making the child wait out a long fall.
+    const hopeless = !p.grounded && p.y < floor + 5.5 && !this.level.solids.some((s) => s.on && s.y < p.y && s.y > p.y - 9 && this.over(s, p.x, p.z, 1.5));
+    if (p.y < floor || hopeless) {
       p.rescue = 0.9; p.gliding = false; p.launch = 0;
       this.events.push({ type: 'fall' });
     }

@@ -162,8 +162,8 @@ function parseMission(v: unknown): MissionSnapshot | null {
   for (const k of keys) {
     const a = currentAsked[k];
     if (!isId(k) || !isObj(a) || !isId(a.topic) || !oneOf(a.difficulty, LEVELS) ||
-      !Number.isSafeInteger(a.seed) || typeof a.revisit !== 'boolean') return null;
-    cleanAsked[k] = { topic: a.topic, difficulty: a.difficulty, seed: a.seed as number, revisit: a.revisit };
+      !Number.isSafeInteger(a.seed) || typeof a.revisit !== 'boolean' || !oneOf(a.help, [undefined, 'hinted', 'coached'] as const)) return null;
+    cleanAsked[k] = { topic: a.topic, difficulty: a.difficulty, seed: a.seed as number, revisit: a.revisit, ...(a.help ? { help: a.help } : {}) };
   }
 
   return {

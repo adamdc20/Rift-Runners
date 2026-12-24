@@ -21,7 +21,7 @@ export function install(app: App): void {
     /** Stick direction (-1..1, camera relative) and jump that a sensible player would use now. */
     advise(want: 'right' | 'wrong' = 'right') {
       const m = app.mission!, w = m.world;
-      if (forWorld !== w) { bot = new Bot(w); forWorld = w; }
+      if (forWorld !== w) { bot = new Bot(w, 1); forWorld = w; }
       let goal: { x: number; z: number } | undefined, act = false;
       const s = w.activeStation(), c = m.current;
       if (s && c && w.states[s.id].phase === 'open') {

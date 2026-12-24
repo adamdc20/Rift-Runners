@@ -54,7 +54,7 @@ export class Batch {
     }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     g.applyMatrix4(matrix(x));
-    if (mat === 'pave' || mat === 'brick' || mat === 'leaf') boxUV(g, mat === 'pave' ? 0.2 : mat === 'brick' ? 0.24 : 0.62);
+    if (mat === 'pave' || mat === 'brick' || mat === 'leaf') boxUV(g, mat === 'pave' ? 0.2 : mat === 'brick' ? 0.24 : 0.95);
     else if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
     g.applyMatrix4(this.stack[this.stack.length - 1]);
     const list = this.parts.get(mat);
