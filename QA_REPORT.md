@@ -21,6 +21,8 @@ Serious faults found and fixed: the explorer's head; the solved sign blocking th
 | Menus / second thumb / interruptions / offline | 7 of 7 / 11 of 11 / 18 of 18 / 6 of 6 |
 | Release file check | Passed; 329 KB download |
 
+One full touch run stalled after the game offered help: the test script had kept its finger down through the dialog. Reproduced, the script corrected, and the run passed again under the same load. The game was not changed.
+
 Drawing work, seven matching views (round 2 build): 174 draw calls, up from 160; triangles down 4%. This does not predict iPhone speed.
 
 **Not checked:** a real iPhone or iPad, Safari's own engine, and children's opinions.

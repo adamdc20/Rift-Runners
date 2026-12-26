@@ -102,7 +102,7 @@ export async function playThrough(g, driver, { plan = () => 'right', onEvent = a
         await onEvent('bridge', s.q); await click(p, 'test'); await p.waitForTimeout(900); await onEvent(what === 'wrong' ? 'bridge-wrong' : 'bridge-built', s.q); continue;
       }
     }
-    if (s.modal === 'help') { await onEvent('help', s.q); await click(p, 'help-no'); continue; }
+    if (s.modal === 'help') { await driver.release(); await onEvent('help', s.q); await click(p, 'help-no'); continue; }
     if (s.modal) { await onEvent('modal-' + s.modal, s.q); await p.waitForTimeout(100); continue; }
     if (s.a?.act) { await driver.act(); await driver.release(); await p.waitForTimeout(120); await onEvent('acted', s.q); continue; }
     if (s.a) await driver.drive(s.a);

@@ -21,6 +21,7 @@ One list. P0 safety or correctness · P1 stops play or mobile use · P2 learning
 | P3 | Landing crouch is hard to see from behind; knees look segmented | Visual |
 | P3 | Paving is large and plain; some spires end in a visible edge | Visual |
 | P3 | Large cards at the robot gate and bridge; giant portal competes with the real exit near the end | Visual |
+| P3 | A thumb held down while a dialog opens and closes must be lifted and pressed again to steer (same in the earlier version) | Lead |
 | P3 | Hint text scrolls on very short phones; Settings needs a small scroll on phones | Mobile QA, Visual |
 
 ## Open
