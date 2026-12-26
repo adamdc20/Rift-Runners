@@ -170,15 +170,17 @@ export class UI {
     const key = `${done}|${gems}|${action}|${tip}`; if (key === this.was) return; this.was = key;
     this.prog.setAttribute('aria-label', `${done} of 5 puzzles solved`); [...this.prog.children].forEach((e, i) => e.classList.toggle('on', i < done)); this.gems.textContent = String(gems);
     this.action.classList.toggle('on', !!action);
-    if (action) this.action.replaceChildren(icon(action.startsWith('Build') ? 'hammer' : 'tick'), mathsText(action));
+    if (action) this.action.replaceChildren(icon(action.startsWith('Build') ? 'hammer' : 'next'), mathsText(action));
     this.tip.classList.toggle('on', !!tip); if (tip) this.tip.textContent = tip;
   }
+  /** The sum alone is the whole question; no wording to repeat. */
+  private saysItAll(q: Asked['question']): boolean { return /^What is /.test(q.prompt) && q.prompt.replace(/^What is |\?$/g, '') === q.sign.replace(' = ?', ''); }
   question(a: Asked | null): void {
     this.hintBtn.classList.toggle('on', !!a);
     if (!a) { this.card.classList.remove('on', 'solved', 'world'); return; }
-    const q = a.question, bare = /^What is /.test(q.prompt) && q.prompt.replace(/^What is |\?$/g, '') === q.sign.replace(' = ?', '');
+    const q = a.question, bare = this.saysItAll(q);
     this.card.classList.remove('solved'); this.card.classList.add('on'); this.card.classList.toggle('missed', !!a.feedback); this.card.classList.toggle('sum', q.mechanic === 'bridge' || /\d.* = /.test(q.sign));
-    this.card.classList.toggle('bare', bare && !a.feedback); this.card.classList.toggle('world', this.world);
+    this.card.classList.toggle('arch', q.mechanic === 'paths'); this.card.classList.toggle('bare', bare && !a.feedback); this.card.classList.toggle('world', this.world);
     this.card.replaceChildren(
       h('div', { class: 'q-main' }, h('div', { class: 'q-sign' }, mathsText(q.sign)), bare ? null : h('p', { class: 'q-prompt' }, mathsText(q.prompt))),
       a.feedback ? h('p', { class: 'q-feedback' }, icon('again'), mathsText(a.feedback)) : '');
@@ -187,6 +189,9 @@ export class UI {
   /** How far down the picture the strip reaches when it is not repeating the sum, 0..1. Nothing when it would be empty. */
   stripDepth(): number { const c = this.card; return c.classList.contains('on') && !c.classList.contains('bare') ? (c.offsetTop + c.offsetHeight - (c.classList.contains('world') ? 0 : (c.querySelector<HTMLElement>('.q-sign')?.offsetHeight ?? 0))) / Math.max(1, innerHeight) : 0; }
   /** The sum can be read on the arch itself, so the strip at the top need not repeat it. */
+  /** Down in the garden the way back up matters most, so the strip keeps to the sum and the feedback. The wording returns at the top. */
+  below(on: boolean): void { this.card.classList.toggle('below', on); }
+  get sumOnArch(): boolean { return this.world; }
   sumInWorld(on: boolean): void { if (on === this.world) return; this.world = on; this.card.classList.toggle('world', on && !this.card.classList.contains('solved')); }
   solved(a: Asked, o: Outcome): void {
     const praise = o === 'independent' ? 'Yes! You worked it out.' : o === 'hinted' ? (a.usedHint ? 'Yes! You used the clue well.' : 'Yes! You kept going and got it.') : 'Yes! You stuck with it.';
@@ -210,13 +215,14 @@ export class UI {
   }
   closeModal(): void { if (this.modalEl.classList.contains('on')) this.settle(); this.modalEl.className = ''; this.modalEl.replaceChildren(); this.screenEl.inert = false; this.hudEl.inert = false; (document.activeElement as HTMLElement | null)?.blur?.(); }
   pauseMenu(): void {
-    const { app } = this, saves = app.platform.storagePersistent;
+    this.settingsOpen = false; const { app } = this, saves = app.platform.storagePersistent;
     this.modal('small pause', h('h2', {}, 'Paused'), saves ? null as unknown as Node : h('p', {}, 'This browser is not saving, so progress is only kept while the page is open.'),
       h('div', { class: 'row' }, btn('btn-main', 'Resume', 'play', () => app.resume(), { id: 'resume' }), btn('btn-dark', 'Settings', 'sliders', () => this.quickSettings(), { id: 'pause-settings' }), btn('btn-dark', saves ? 'Save and exit' : 'Exit', 'exit', () => app.exitMission(), { id: 'save-exit' })));
   }
   /** The same game settings as on the Settings screen, without leaving the mission. */
+  settingsOpen = false;
   private quickSettings(): void {
-    this.modal('quick', h('h2', {}, 'Settings'), this.gameSettings((id) => { const y = this.modalEl.querySelector('.dialog-body')!.scrollTop; this.quickSettings(); this.modalEl.querySelector('.dialog-body')!.scrollTop = y; this.modalEl.querySelector<HTMLElement>(`[data-id="${id}"]`)?.focus({ preventScroll: true }); }),
+    this.settingsOpen = true; this.modal('quick', h('h2', {}, 'Settings'), this.gameSettings((id) => { const y = this.modalEl.querySelector('.dialog-body')!.scrollTop; this.quickSettings(); this.modalEl.querySelector('.dialog-body')!.scrollTop = y; this.modalEl.querySelector<HTMLElement>(`[data-id="${id}"]`)?.focus({ preventScroll: true }); }),
       h('div', { class: 'row' }, btn('btn-main', 'Done', 'tick', () => this.pauseMenu(), { id: 'settings-done' })));
   }
   help(): void {
@@ -225,7 +231,7 @@ export class UI {
   }
   hint(a: Asked, toBridge: boolean): void {
     const q = a.question;
-    this.modal('coach', h('h2', {}, icon('bulb'), 'Here is a clue'), h('div', { class: 'coach-body' }, h('div', {}, h('p', { class: 'big-sign' }, mathsText(q.sign)), h('p', {}, mathsText(q.hint))), q.hintVisual ? h('div', { class: 'visual' }, renderScaffold(q.hintVisual)) : null as unknown as Node),
+    this.modal('coach', h('h2', {}, icon('bulb'), 'Here is a clue'), h('div', { class: 'coach-body' }, h('div', {}, h('p', { class: 'big-sign' }, mathsText(q.sign)), this.saysItAll(q) ? null : h('p', { class: 'q-prompt' }, mathsText(q.prompt)), h('p', {}, mathsText(q.hint))), q.hintVisual ? h('div', { class: 'visual' }, renderScaffold(q.hintVisual)) : null as unknown as Node),
       h('div', { class: 'row' }, btn('btn-main', 'Try it', 'next', () => this.app.closeHint(toBridge), { id: 'hint-ok', iconAfter: true })));
   }
   coach(a: Asked, feedback: string): void {

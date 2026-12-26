@@ -33,7 +33,7 @@ export class App {
   private backdrop!: World;
   private building: Station | null = null;
   private endTimer = 0;
-  private solvedNote = 0;
+  private solvedNote = 0; private praise: (() => void) | null = null;
   /** Pause was asked for while the bridge was being shown. */
   private pauseAfter = false;
   private falls = { at: -1, n: 0, asked: false };
@@ -47,7 +47,7 @@ export class App {
     this.ui = new UI(root, this);
     this.controls = new Controls(canvas, this.ui.pad, this.ui.knob, this.ui.jump);
     this.controls.onAction = () => this.act();
-    this.controls.onPause = () => { if (this.screen === 'play') { if (this.modalName === 'pause') this.resume(); else if (this.modalName === 'hint') this.closeHint(this.hintOverBridge); else this.pause(); } };
+    this.controls.onPause = () => { if (this.screen === 'play') { if (this.modalName === 'pause') { if (this.ui.settingsOpen) this.ui.pauseMenu(); else this.resume(); } else if (this.modalName === 'hint') this.closeHint(this.hintOverBridge); else this.pause(); } };
     this.controls.onHint = () => this.hint();
   }
 
@@ -125,7 +125,7 @@ export class App {
   }
   private openMission(): void {
     this.mission = new Mission(this.save, this.commit);
-    this.pauseAfter = false; this.reward = null; this.endTimer = 0; this.falls = { at: -1, n: 0, asked: false };
+    this.pauseAfter = false; this.praise = null; this.solvedNote = 0; this.reward = null; this.endTimer = 0; this.falls = { at: -1, n: 0, asked: false };
     this.stage.load(this.mission.world); this.stage.settle(this.mission.world);
     if (!this.save.seenIntro) { this.commit({ ...this.save, seenIntro: true }); this.mission.save = this.save; }
     this.go('play');
@@ -178,7 +178,9 @@ export class App {
       this.sfx.play('right');
       this.stage.markRight(s, option, solved(asked.question), r.stationDone);
       if (s.mechanic === 'bridge') this.watchBridge(() => this.resume());
-      this.ui.solved(asked, r.outcome); this.solvedNote = 7;
+      this.solvedNote = 7;
+      // On the platforms the arch completes the sum first; the words follow once it has been seen.
+      if (s.mechanic === 'paths' && this.ui.sumOnArch) { this.stage.admire(s); this.ui.question(null); this.praise = () => this.ui.solved(asked, r.outcome); } else { this.praise = null; this.ui.solved(asked, r.outcome); }
       return;
     }
     this.sfx.play('wrong');
@@ -226,7 +228,8 @@ export class App {
     if (this.screen === 'play' && m) {
       const l = this.controls.takeLook(); this.stage.turnCamera(l.x, l.y);
       const o = m.current?.question;
-      this.ui.sumInWorld(!!act && act.mechanic === 'paths' && this.stage.sumInView(act.id, this.ui.stripDepth()));
+      this.ui.below(!!act && m.world.player.y < act.y - 1.6); this.stage.strip = this.ui.stripDepth();
+      this.ui.sumInWorld(!!act && act.mechanic === 'paths' && this.stage.sumInView(act.id));
       this.ui.hud(m.resolvedCount, m.world.got.size, spot < 0 || !o || !this.playing ? null : o.mechanic === 'bridge' ? 'Build bridge' : o.mechanic === 'gate' ? `Give ${o.options[spot].label}` : `Choose ${o.options[spot].label}`, this.tipFor(m.world));
     }
     // Save battery: nothing is drawn behind the turn-your-device screen, and still scenes run at half rate.
@@ -245,11 +248,12 @@ export class App {
       else if (e.type === 'checkpoint') { m.sync(); this.sfx.play('checkpoint'); const k = w.level.checkpoints[e.id]; this.stage.burst(k.x, k.y + 0.3, k.z, 14, ['#5ff5e2', '#ffffff'], 3, 3); }
       else if (e.type === 'fall') { if (this.falls.at !== w.checkpoint) { this.falls.at = w.checkpoint; this.falls.n = 0; } this.falls.n++; }
       else if (e.type === 'rescued') { this.stage.cut(); if (this.falls.n >= 3 && !this.falls.asked && !(this.save.settings.assist && this.save.settings.autoJump)) this.offerHelp(); }
-      else if (e.type === 'passed') { m.passed(e.station); this.ui.question(null); }
+      else if (e.type === 'passed') { m.passed(e.station); this.praise = null; this.ui.question(null); }
       else if (e.type === 'jump' || e.type === 'spring' || e.type === 'bump' || e.type === 'glide') this.sfx.play(e.type);
       else if (e.type === 'portal') { this.sfx.play('portal'); this.endTimer = 3.2; this.stage.burst(w.player.x, w.player.y + 1, w.player.z, 40, ['#5ff5e2', '#F6B749', '#ffffff'], 6, 3); }
     }
     if (this.solvedNote > 0) this.solvedNote -= STEP;
+    if (this.praise && this.solvedNote < 5.3) { this.praise(); this.praise = null; }
     const s = w.activeStation();
     if (s) {
       // After a correct first step, let the explanation be read before the next question appears.

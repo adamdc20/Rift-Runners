@@ -28,8 +28,8 @@ export function tree(b: Batch, r: R, s = 1, detail = 2): void {
 }
 export function bush(b: Batch, r: R, s = 1): void {
   b.push({ s });
-  for (let i = 0; i < 5; i++) { const a = (i / 5) * 6.3; b.ball('leaf', 0.42 + r() * 0.15, 0.36 + r() * 0.15, 0.4, { p: [Math.cos(a) * 0.42, 0.26 + (i % 2) * 0.1, Math.sin(a) * 0.36] }, P('#74bd4c', '#1f6650', 0.18), 1); }
-  b.ball('leaf', 0.5, 0.48, 0.48, { p: [0, 0.48, 0] }, P('#b9dc55', '#1f6650'), 2);
+  for (let i = 0; i < 16; i++) { const a = (i / 16) * 6.283 * 3 + r() * 0.4, t = i / 16; b.add('paint', leafGeo, { p: [Math.cos(a) * 0.3 * (1 - t), 0.16 + t * 0.42, Math.sin(a) * 0.3 * (1 - t)], r: [1.15 - t * 0.85, -a + Math.PI / 2, 0], s: 0.68 + r() * 0.34 }, P(i % 3 ? '#8ecb4c' : '#b9e06a', '#1f6650', 0.2)); }
+  for (let i = 0; i < 5; i++) { const a = (i / 5) * 6.3; b.ball('leaf', 0.36 + r() * 0.12, 0.28 + r() * 0.15, 0.4, { p: [Math.cos(a) * 0.42, 0.26 + (i % 2) * 0.1, Math.sin(a) * 0.36] }, P('#74bd4c', '#1f6650', 0.18), 1); }
   bloomBits(b, r, 9, 0.62, 0.62, 0.42, C.bloom);
   b.pop();
 }
@@ -95,7 +95,7 @@ export function arch(b: Batch, r: R, s: number, half = 2.9, legs = 2.9): void {
   b.pop();
 }
 /** Great question arch that holds a sign over a gap. */
-export function signArch(b: Batch, r: R, s: number): void {
+export function signArch(b: Batch, r: R, s: number, lintel = true): void {
   b.push({ s });
   for (const x of [-7.6, 7.6]) {
     b.push({ p: [x, 0, 0] });
@@ -106,7 +106,7 @@ export function signArch(b: Batch, r: R, s: number): void {
     b.pop();
   }
   b.push({ p: [0, 2, 0] }); archRing(b, r, 7.3, 1.15, 1.35, 0, Math.PI, 17); b.pop();
-  b.push({ p: [0, 7.25, 0.75] }); slab(b, 8.6, 3); b.pop(); // the sum is set into this lintel
+  if (lintel) b.push({ p: [0, 7.25, 0.75] }), slab(b, 8.6, 3), b.pop(); // the sum is set into this lintel
   for (let i = 0; i < 12; i++) { const a = 0.16 + (i / 11) * (Math.PI - 0.32) , k = Math.abs(Math.cos(a)); if (k < 0.72) continue; /* nothing may hang in front of the sum */ b.push({ p: [Math.cos(a) * 7.2, 2 + Math.sin(a) * 6.9, 0.7] }); vine(b, r, 0.8 + k * 2.4 * r()); b.pop(); }
   for (const a of [0.2, 0.4, 2.74, 2.94]) b.ball('leaf', 1, 0.6, 0.8, { p: [Math.cos(a) * 7.5, 2.3 + Math.sin(a) * 7.5, 0] }, P('#8ecb4c', '#1f6650', 0.2), 2);
   b.pop();
@@ -214,7 +214,6 @@ export function platform(b: Batch, look: Look, disc: boolean, hx: number, hz: nu
       if (at !== null) for (const z of [at]) {
         b.tube('brick', 2.1, 2.1, 0.1, { p: [0, 0.0, z] }, P(C.stoneLight, C.stone), 32);
         b.add('glow', new THREE.RingGeometry(1.72, 1.84, 36).rotateX(-Math.PI / 2), { p: [0, 0.057, z] }, P(C.teal));
-        for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.283; const n = i % 2 ? 1 : 1.5; b.box('paint', 0.22, 0.03, n, { p: [Math.sin(a) * n * 0.5, 0.05 + (i % 2) * 0.004, z + Math.cos(a) * n * 0.5], r: [0, a, 0] }, P(i % 2 ? C.amber : '#8D72DA', undefined, 0.1), 0.01); }
       }
       for (let i = 0; i < hz * 1.6; i++) { const s = r() < 0.5 ? -1 : 1, x = s * (hx - 0.6 - r() * r() * hx * 0.55), z = (r() * 2 - 1) * hz * 0.92; b.ball('leaf', 0.25 + r() * 0.4, 0.045, 0.2 + r() * 0.3, { p: [x, 0.01, z], r: [0, r() * 6, 0] }, P('#9ccc4e', '#4a9950', 0.2), 0); }
       for (let i = 0; i < hz * 3; i++) b.ball('paint', 0.08, 0.015, 0.05, { p: [(r() * 2 - 1) * hx * 0.85, 0.035, (r() * 2 - 1) * hz * 0.92], r: [0, r() * 6, 0] }, P(r() < 0.6 ? C.bloomPink : C.bloom, undefined, 0.2), -1);

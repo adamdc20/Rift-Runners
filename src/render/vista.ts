@@ -20,7 +20,7 @@ export class Vista {
         float d = distance(w, cameraPosition); vec3 q = normalize(n);
         vec3 lit = ${glow ? 'c * 1.05' : 'c * (vec3(.34,.38,.68) * (.75 + .25 * q.y) + vec3(1.25,1.02,.74) * max(0., dot(q, sun)))'};
         float air = ${glow ? 'clamp(d / 1500., 0., .35)' : 'clamp(.06 + d / 1150., 0., .5)'};
-        lit = mix(lit, vec3(.47,.67,.93), air); lit = mix(vec3(.86,.93,.98), lit, smoothstep(-34., 6., w.y));
+        lit = mix(lit, vec3(.47,.67,.93), air); lit = mix(vec3(.86,.93,.98), lit, smoothstep(-30., 16., w.y));
         gl_FragColor = vec4(lit, 1.);\n#include <colorspace_fragment>\n }`,
     });
     this.stone = far(false); this.light = far(true);
@@ -48,9 +48,9 @@ export class Vista {
     b.pop();
     // Giant broken spires and arches rising out of the cloud on both sides, nearest ones largest.
     for (let i = 0; i < 16; i++) {
-      const side = i % 2 ? 1 : -1, t = (i + 0.3) / 13, off = 72 + r() * 95, h = 60 + r() * 75, w = 9 + r() * 9;
+      const side = i % 2 ? 1 : -1, t = (i + 0.3) / 13, off = 72 + r() * 95, h = 120 + r() * 75, w = 9 + r() * 9;
       const x = s.x + dx * t + Math.cos(yaw) * off * side, z = s.z + dz * t + Math.sin(yaw) * off * side;
-      b.push({ p: [x, -52, z], r: [0, r() * 3, (r() - 0.5) * 0.05] });
+      b.push({ p: [x, -112, z], r: [0, r() * 3, (r() - 0.5) * 0.05] });
       b.taper('paint', w * 0.7, w * 0.7, w * 1.25, w * 1.3, h, { p: [0, h / 2, 0] }, P('#bd957f', '#5f5174', 0.14), 1);
       b.taper('paint', w * 0.95, w * 0.95, w * 0.75, w * 0.75, 3.4, { p: [0, h * 0.72, 0] }, P('#d8b494', '#8a6a78'), 0.7);
       if (i % 3) b.taper('paint', w * 0.32, w * 0.6, w * 0.6, w * 0.66, h * 0.16, { p: [w * 0.12, h * 1.07, 0], r: [0, 0, 0.12] }, P('#c9a184', '#8a6a78'), 0.5);

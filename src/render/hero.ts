@@ -37,7 +37,7 @@ export class Hero {
     const paint = new THREE.MeshLambertMaterial({ vertexColors: true });
     paint.onBeforeCompile = (s) => {
       s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `float edge = pow(1. - clamp(dot(normalize(vViewPosition), normal), 0., 1.), 3.);
-        outgoingLight += vec3(.55, .82, 1.) * edge * .42;\n#include <opaque_fragment>`);
+        outgoingLight += (vec3(.10, .15, .2) + diffuseColor.rgb * vec3(.6, .8, 1.)) * edge * .55;\n#include <opaque_fragment>`);
     };
     this.mats = { ...mats, paint };
     const rig = new THREE.Group(); rig.scale.set(1.14, 1.04, 1.14); this.root.add(rig); rig.add(this.body);
@@ -87,7 +87,7 @@ export class Hero {
       // Dark base layer at the waist, then a cropped jacket that widens to the shoulders.
       b.taper('paint', 0.27, 0.185, 0.25, 0.175, 0.16, at(0, 0.14, 0), P('#2a3040', DARK), 0.05);
       b.taper('paint', 0.41, 0.235, 0.3, 0.215, 0.29, at(0, 0.335, 0), P(k.jacket, k.jacket2), 0.06);
-      b.taper('paint', 0.315, 0.228, 0.305, 0.222, 0.04, at(0, 0.195, 0), P(k.jacket2), 0.012);
+      b.taper('paint', 0.3, 0.215, 0.36, 0.26, 0.1, at(0, 0.165, 0), P(k.jacket, k.jacket2), 0.02); b.taper('paint', 0.362, 0.262, 0.366, 0.266, 0.026, at(0, 0.118, 0), P(k.trim, k.trim2), 0.008);
       // Slashed front panel and offset zip
       b.taper('paint', 0.2, 0.02, 0.11, 0.02, 0.27, at(0.04, 0.335, -0.112, [0.03, 0, -0.16]), P(k.shirt), 0.008);
       b.box('paint', 0.02, 0.3, 0.02, at(-0.055, 0.33, -0.121, [0.03, 0, -0.22]), P(k.trim), 0.006);
@@ -122,31 +122,30 @@ export class Hero {
       const w = (n ? 0.085 : 0.1) * (1 - i * 0.05); b.taper('paint', w, 0.014, w * 0.96, 0.012, 0.135, at(0, -0.062, 0), P(i === TAIL - 1 ? k.jacket : k.hood, i > 2 ? k.trim2 : k.hood), 0.004);
     })));
     fill(this.head, (b) => {
-      // Skull, defined jaw, straight nose
-      b.ball('paint', 0.133, 0.158, 0.152, at(0, 0.2, 0.004), P(SKIN, SKIN2), 3);
-      b.ball('paint', 0.104, 0.1, 0.112, at(0, 0.112, -0.034), P(SKIN, '#bd7550'), 3);
-      b.ball('paint', 0.017, 0.02, 0.022, at(0, 0.148, -0.15), P('#e6a57b', SKIN), 2);
+      // One skin tone from brow to chin; a small wedge of a nose; hooded, level eyes.
+      b.ball('paint', 0.133, 0.15, 0.15, at(0, 0.2, 0.004), P(SKIN), 3);
+      b.taper('paint', 0.236, 0.215, 0.12, 0.14, 0.17, at(0, 0.112, -0.024), P(SKIN, '#c98660'), 0.06);
+      b.taper('paint', 0.014, 0.02, 0.034, 0.036, 0.056, at(0, 0.158, -0.141, [0.12, 0, 0]), P('#e0a07a', SKIN), 0.007);
       for (const s of [-1, 1]) {
         b.ball('paint', 0.024, 0.042, 0.03, at(s * 0.136, 0.17, 0.012), P(SKIN, SKIN2), 1);
-        // Focused eyes: almond shaped, lidded, with strong brows
-        b.ball('paint', 0.036, 0.031, 0.014, at(s * 0.057, 0.193, -0.136, [0, -s * 0.34, s * 0.1]), P('#ffffff'), 2);
-        b.ball('paint', 0.02, 0.0265, 0.01, at(s * 0.053, 0.193, -0.1475, [0, -s * 0.3, 0]), P('#1c6f73'), 2);
-        b.ball('paint', 0.0105, 0.0145, 0.006, at(s * 0.052, 0.193, -0.156), P('#0b1016'), 1);
-        b.ball('paint', 0.0052, 0.006, 0.003, at(s * 0.052 + 0.007, 0.201, -0.161), P('#ffffff'), 0);
-        b.box('paint', 0.076, 0.011, 0.018, at(s * 0.058, 0.2195, -0.14, [0.1, -s * 0.34, s * 0.04]), P(DARK), 0.004);
-        b.taper('paint', 0.078, 0.02, 0.07, 0.02, 0.018, at(s * 0.06, 0.247, -0.138, [0.15, -s * 0.36, s * 0.1]), P(k.hair, DARK), 0.006);
+        b.ball('paint', 0.033, 0.024, 0.014, at(s * 0.057, 0.19, -0.137, [0, -s * 0.34, 0]), P('#f4f6f7'), 2);
+        b.ball('paint', 0.0185, 0.0225, 0.01, at(s * 0.0545, 0.19, -0.147, [0, -s * 0.3, 0]), P('#2a7f86', '#14484e'), 2);
+        b.ball('paint', 0.0105, 0.0135, 0.006, at(s * 0.054, 0.191, -0.155), P('#0b1016'), 1);
+        b.ball('paint', 0.0045, 0.005, 0.003, at(s * 0.054 + 0.006, 0.198, -0.16), P('#ffffff'), 0);
+        b.taper('paint', 0.072, 0.02, 0.08, 0.026, 0.017, at(s * 0.058, 0.2125, -0.141, [0.1, -s * 0.34, s * 0.05]), P('#c98660'), 0.006); // upper lid
+        b.box('paint', 0.076, 0.007, 0.016, at(s * 0.058, 0.2035, -0.1465, [0.1, -s * 0.34, s * 0.05]), P(DARK), 0.003);
+        b.taper('paint', 0.074, 0.018, 0.066, 0.018, 0.015, at(s * 0.06, 0.24, -0.139, [0.15, -s * 0.36, s * 0.12]), P(k.hair, k.hair2), 0.005);
       }
-      b.box('paint', 0.044, 0.0095, 0.012, at(-0.004, 0.0945, -0.138, [0, 0.05, 0.03]), P('#6e2f22'), 0.004); // half a smile
-      b.box('paint', 0.026, 0.0095, 0.012, at(0.026, 0.099, -0.1345, [0, -0.25, 0.42]), P('#6e2f22'), 0.004);
-      // Hair: short sides, long top swept back and over to one side, one pale streak
+      b.box('paint', 0.046, 0.008, 0.012, at(-0.004, 0.092, -0.119, [0, 0.05, 0.03]), P('#7a3a2a'), 0.003); // half a smile
+      b.box('paint', 0.024, 0.008, 0.012, at(0.027, 0.0962, -0.1155, [0, -0.25, 0.42]), P('#7a3a2a'), 0.003);
+      // Hair: rows of overlapping locks swept back from the brow and down to the collar, one pale streak
       const H = P(k.hair, k.hair2);
-      b.ball('paint', 0.142, 0.135, 0.15, at(0, 0.245, 0.03), P(k.hair2, k.hair2), 3);
-      b.ball('paint', 0.128, 0.11, 0.075, at(0, 0.165, 0.09), P(k.hair2, DARK), 2);
-      const lock = (x: number, y: number, z: number, rx: number, rz: number, l: number, w = 0.06, c = H) => b.taper('paint', w * 0.22, w * 0.18, w * 1.5, w, l, { p: [x, y, z], r: [rx, 0, rz] }, c, 0.008);
+      b.ball('paint', 0.14, 0.13, 0.142, at(0, 0.243, 0.032), P(k.hair2), 2);
+      const lock = (x: number, y: number, z: number, rx: number, rz: number, l: number, w = 0.06, c = H) => b.taper('paint', w * 0.22, w * 0.18, w * 1.6, w, l, { p: [x, y, z], r: [rx, 0, rz] }, c, 0.008);
       lock(-0.055, 0.37, -0.085, 0.75, -0.5, 0.2, 0.065); lock(0.015, 0.395, -0.08, 0.7, -0.6, 0.23, 0.07, P(k.streak, k.hair)); lock(0.08, 0.375, -0.06, 0.8, -0.85, 0.2, 0.06);
-      lock(-0.07, 0.385, 0.0, 1.0, -0.3, 0.21, 0.065); lock(0.01, 0.41, 0.01, 1.0, -0.45, 0.24, 0.075); lock(0.085, 0.385, 0.015, 1.05, -0.75, 0.21, 0.065);
-      lock(-0.06, 0.365, 0.09, 1.45, -0.15, 0.2, 0.06); lock(0.03, 0.375, 0.1, 1.45, -0.25, 0.22, 0.065); lock(0.09, 0.33, 0.09, 1.5, -0.6, 0.18, 0.055);
-      lock(-0.03, 0.29, 0.15, 1.95, 0.1, 0.17, 0.055); lock(0.055, 0.27, 0.15, 2.0, -0.2, 0.16, 0.05);
+      lock(-0.07, 0.385, 0.0, 1.0, -0.3, 0.21, 0.065); lock(0.01, 0.41, 0.01, 1.0, -0.45, 0.24, 0.075, P(k.streak, k.hair)); lock(0.085, 0.385, 0.015, 1.05, -0.75, 0.21, 0.065);
+      for (const [y, z, n, rx, l, w] of [[0.36, 0.115, 4, 1.75, 0.19, 0.07], [0.285, 0.155, 5, 2.25, 0.19, 0.066], [0.205, 0.15, 5, 2.65, 0.17, 0.06], [0.14, 0.12, 4, 2.9, 0.13, 0.052]] as const)
+        for (let i = 0; i < n; i++) { const u = (i / (n - 1)) * 2 - 1; lock(u * 0.115, y - Math.abs(u) * 0.012, z - u * u * 0.075, rx, -u * 0.55 + 0.12, l, w, P(k.hair, i % 2 ? k.hair2 : k.hair)); }
       // Visor pushed up on the brow
       b.add('paint', new THREE.TorusGeometry(0.153, 0.013, 6, 26), { p: [0, 0.285, 0.008], r: [Math.PI / 2 - 0.14, 0, 0] }, P(SLATE2));
       for (const s of [-1, 1]) {
@@ -156,12 +155,12 @@ export class Hero {
     });
     for (const [j, f, s] of [[this.armL, this.foreL, -1], [this.armR, this.foreR, 1]] as const) {
       fill(j, (b) => {
-        b.ball('paint', 0.075, 0.078, 0.08, at(0, -0.005, 0), P(k.jacket), 2);
-        b.taper('paint', 0.12, 0.125, 0.095, 0.1, 0.23, at(0, -0.12, 0), P(k.jacket, k.jacket2), 0.035);
+        b.taper('paint', 0.115, 0.13, 0.15, 0.155, 0.12, at(0, 0.01, 0), P(k.jacket), 0.045);
+        b.taper('paint', 0.142, 0.15, 0.1, 0.105, 0.29, at(0, -0.13, 0), P(k.jacket, k.jacket2), 0.035);
         b.box('paint', 0.012, 0.15, 0.035, at(s * 0.057, -0.12, 0, [0, 0, s * 0.05]), P(k.shirt), 0.004);
       });
       fill(f, (b) => {
-        b.ball('paint', 0.05, 0.05, 0.052, at(0, 0, 0), P('#2a3040'), 1);
+        b.taper('paint', 0.096, 0.1, 0.092, 0.095, 0.11, at(0, -0.02, 0), P(k.jacket2, '#2a3040'), 0.035);
         if (s < 0) { // Rift gauntlet: a tool for reading energy, on one arm only
           b.taper('paint', 0.12, 0.125, 0.09, 0.095, 0.19, at(0, -0.125, 0), P(SLATE, SLATE2), 0.025);
           b.taper('paint', 0.05, 0.13, 0.04, 0.1, 0.13, at(-0.05, -0.115, 0), P(k.trim, k.trim2), 0.015);
@@ -177,16 +176,16 @@ export class Hero {
     }
     for (const [j, f, q, s] of [[this.legL, this.shinL, this.footL, -1], [this.legR, this.shinR, this.footR, 1]] as const) {
       fill(j, (b) => {
-        b.ball('paint', 0.088, 0.085, 0.095, at(0, 0, 0), P(k.trousers), 2);
-        b.taper('paint', 0.165, 0.18, 0.115, 0.125, THIGH, at(0, -THIGH / 2, 0), P(k.trousers, k.trousers2), 0.045);
+        b.taper('paint', 0.15, 0.17, 0.18, 0.195, 0.13, at(0, 0.015, 0), P(k.trousers), 0.05);
+        b.taper('paint', 0.182, 0.196, 0.118, 0.13, THIGH + 0.05, at(0, -THIGH / 2 - 0.01, 0), P(k.trousers, k.trousers2), 0.045);
         b.box('paint', 0.012, 0.24, 0.04, at(s * 0.074, -0.17, 0, [0, 0, -s * 0.06]), P(k.trim, k.trim2), 0.004);
         if (s > 0) { b.taper('paint', 0.15, 0.165, 0.145, 0.16, 0.03, at(0, -0.2, 0), P(SLATE2), 0.008); b.taper('paint', 0.05, 0.1, 0.05, 0.09, 0.12, at(0.092, -0.2, 0, [0, 0, -0.06]), P(SLATE, SLATE2), 0.016); }
       });
       fill(f, (b) => {
-        b.ball('paint', 0.062, 0.062, 0.068, at(0, 0, 0), P(k.trousers2), 2);
+        b.taper('paint', 0.112, 0.122, 0.112, 0.12, 0.12, at(0, -0.01, 0.002), P(k.trousers2), 0.04);
         b.taper('paint', 0.105, 0.04, 0.08, 0.035, 0.12, at(0, -0.005, -0.062, [0.06, 0, 0]), P(SLATE, SLATE2), 0.016); // knee guard
         b.box('paint', 0.05, 0.014, 0.012, at(0, 0.025, -0.084, [0.06, 0, 0]), P(k.trim), 0.004);
-        b.taper('paint', 0.12, 0.13, 0.092, 0.1, 0.2, at(0, -0.12, 0.006), P(k.trousers2, k.trousers2), 0.035);
+        b.taper('paint', 0.122, 0.136, 0.1, 0.108, 0.22, at(0, -0.11, 0.008), P(k.trousers2, k.trousers2), 0.035);
         b.taper('paint', 0.132, 0.142, 0.1, 0.115, 0.2, at(0, -0.275, 0.004), P(k.boots, k.boots2), 0.03); // boot shaft
         b.taper('paint', 0.142, 0.152, 0.138, 0.148, 0.03, at(0, -0.185, 0.004), P(SLATE2), 0.008);
         b.box('paint', 0.06, 0.09, 0.012, at(0, -0.27, -0.066, [-0.1, 0, 0]), P(k.shirt), 0.004);
