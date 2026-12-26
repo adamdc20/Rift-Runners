@@ -177,7 +177,8 @@ export class Sign {
       const q = H * 0.14, x = W - k * 0.9, y = k * 0.9; g.beginPath(); g.moveTo(x - q, y); g.lineTo(x - q * 0.2, y + q * 0.8); g.lineTo(x + q, y - q * 0.8); g.stroke();
     }
     const frac = text.includes('{');
-    drawMaths(g, text, W / 2, H / 2, H * (frac ? 0.7 : 0.68), W - k * 1.3, style === 'wrong' ? '#c9d2da' : '#F8F9FC');
+    const mark = style === 'plain' ? 0 : k * 1.5; // the tick or cross keeps its own corner
+    drawMaths(g, text, (W - mark) / 2, H / 2, H * (frac ? 0.7 : 0.68), W - mark - k * 1.1, style === 'wrong' ? '#c9d2da' : '#F8F9FC');
     this.texture.needsUpdate = true;
   }
   redraw(): void { this.key = ''; }

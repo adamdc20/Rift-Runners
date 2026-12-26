@@ -95,7 +95,7 @@ export function arch(b: Batch, r: R, s: number, half = 2.9, legs = 2.9): void {
   b.pop();
 }
 /** Great question arch that holds a sign over a gap. */
-export function signArch(b: Batch, r: R, s: number, lintel = true): void {
+export function signArch(b: Batch, r: R, s: number): void {
   b.push({ s });
   for (const x of [-7.6, 7.6]) {
     b.push({ p: [x, 0, 0] });
@@ -106,7 +106,6 @@ export function signArch(b: Batch, r: R, s: number, lintel = true): void {
     b.pop();
   }
   b.push({ p: [0, 2, 0] }); archRing(b, r, 7.3, 1.15, 1.35, 0, Math.PI, 17); b.pop();
-  if (lintel) b.push({ p: [0, 7.25, 0.75] }), slab(b, 8.6, 3), b.pop(); // the sum is set into this lintel
   for (let i = 0; i < 12; i++) { const a = 0.16 + (i / 11) * (Math.PI - 0.32) , k = Math.abs(Math.cos(a)); if (k < 0.72) continue; /* nothing may hang in front of the sum */ b.push({ p: [Math.cos(a) * 7.2, 2 + Math.sin(a) * 6.9, 0.7] }); vine(b, r, 0.8 + k * 2.4 * r()); b.pop(); }
   for (const a of [0.2, 0.4, 2.74, 2.94]) b.ball('leaf', 1, 0.6, 0.8, { p: [Math.cos(a) * 7.5, 2.3 + Math.sin(a) * 7.5, 0] }, P('#8ecb4c', '#1f6650', 0.2), 2);
   b.pop();

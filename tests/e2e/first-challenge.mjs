@@ -26,6 +26,11 @@ for (const [device, year] of [['phone', 3], ['phone', 6], ['tablet', 4]].filter(
   await stand(p, 11.4, 0); await p.evaluate(() => { const a = window.__rr.app, m = a.mission, i = m.current.question.options.findIndex((o) => o.correct); a.handle(m.current, m.answer(i), i); });
   await p.waitForTimeout(1000); const won = await boxes(); await p.waitForTimeout(2300); const after = await boxes(), praise = await p.evaluate(() => document.querySelector('#question').classList.contains('solved'));
   c.check(`${device} Year ${year}: the finished sum is seen uncovered for a second, then praised`, !won.sum && won.arch > 0.9 && !won.text.includes('?') && praise && !after.sum, won.text);
+  // Run on past the arch: its sign must never fill the picture or stand between the camera and the explorer.
+  await p.evaluate(() => { window.__rr.app.stage.linger = null; }); let worst = 0;
+  for (let f = 11; f < 34; f += 1.5) { await p.evaluate((f) => { const w = window.__rr.app.mission.world, k = w.level.checkpoints[1], a = k.a; w.player.x = k.x + Math.sin(a) * f; w.player.z = k.z - Math.cos(a) * f; w.player.y = k.y + 2.5; w.player.vy = 0; }, f); await p.waitForTimeout(230);
+    const size = await p.evaluate(() => { const S = window.__rr.app.stage, s = [...S.signs.values()][0], q = s.q.mesh, d = q.position.distanceTo(S.camera.position); const v = q.position.clone().project(S.camera); const tall = 1.5 / d / Math.tan(S.camera.fov * Math.PI / 360); return s.board.visible && v.z < 1 && Math.abs(v.y) < 1 + tall ? tall : 0; }); worst = Math.max(worst, size); }
+  c.check(`${device} Year ${year}: the solved sign lifts out of the way`, worst < 0.3, `at most ${Math.round(worst * 100)}% of the height`);
   await stand(p, 2.2, 0);
   if (year === 3) {
     const same = await p.evaluate(() => { const a = window.__rr.app, L = a.mission.world.level, st = L.stations[0], S = a.stage;

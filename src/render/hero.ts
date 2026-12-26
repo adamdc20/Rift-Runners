@@ -199,10 +199,10 @@ export class Hero {
     }
   }
 
-  land(speed: number): void { this.crouch = Math.max(this.crouch, clamp((speed - 3) / 11, 0, 1)); }
+  land(speed: number): void { this.crouch = Math.max(this.crouch, clamp((speed - 2) / 8, 0, 1)); }
 
   update(dt: number, p: HeroPose, calm: boolean): void {
-    this.t += dt; this.crouch *= Math.exp(-6.5 * dt);
+    this.t += dt; this.crouch *= Math.exp(-4.6 * dt);
     const s = p.speed, before = Math.floor(this.phase / Math.PI);
     // Long strides rather than quick little steps.
     if (s > 0.05 && p.grounded) this.phase += dt * (4 + s * 8);
@@ -260,7 +260,7 @@ export class Hero {
       to(this.legL, 0.2, 0, -0.15); to(this.legR, -0.1, 0, 0.13); to(this.shinL, -0.24); to(this.shinR, -0.05); to(this.footL, 0.04, 0.25); to(this.footR, 0.15, -0.3);
     }
     // Landings are absorbed by the legs; a hard one drops to a hand on the ground.
-    const q = p.grounded && !this.celebrate ? this.crouch * (s > 0.4 ? 0.6 : 1) : 0;
+    const q = p.grounded && !this.celebrate ? this.crouch * (s > 0.4 ? 0.72 : 1) : 0;
     if (q > 0.01) {
       const j = Math.min(1, k * 1.5) * q; this.legL.rotation.x += 1.15 * j; this.legR.rotation.x += 0.75 * j; this.shinL.rotation.x -= 1.95 * j; this.shinR.rotation.x -= 1.9 * j; this.footL.rotation.x += 0.7 * j; this.footR.rotation.x += 0.5 * j;
       this.torso.rotation.x -= 0.6 * j; this.armR.rotation.x += 0.5 * j; this.foreR.rotation.x -= 0.4 * j; this.armL.rotation.z -= 0.6 * j; this.head.rotation.x += 0.45 * j;

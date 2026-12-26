@@ -57,8 +57,9 @@ export const equalParts = (n: number, whole: string, label: string): Scaffold =>
   ({ kind: 'barModel', whole, parts: Array.from({ length: n }, () => ({ weight: 1, label })) });
 export const bars = (...b: [number, number, string][]): Scaffold =>
   ({ kind: 'fractionBars', bars: b.map(([shaded, parts, label]) => ({ parts, shaded, label })) });
-export const dots = (rows: number, cols: number): Scaffold =>
-  cols > 5 ? { kind: 'array', rows, cols, splitAfterCol: 5 } : { kind: 'array', rows, cols };
+/** `at` = where the hint says to split; the picture must show the same split as the words. */
+export const dots = (rows: number, cols: number, at = 5): Scaffold =>
+  cols > at ? { kind: 'array', rows, cols, splitAfterCol: at } : { kind: 'array', rows, cols };
 
 /** Round-number stops when counting up: 27 -> 30 -> 40. */
 export function stopsBetween(from: number, to: number): number[] {

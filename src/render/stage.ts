@@ -42,7 +42,7 @@ export class Stage {
   private dyn: { s: Solid; g: THREE.Group; ghost?: boolean }[] = [];
   private gems!: THREE.InstancedMesh; private gemPop = new Map<number, number>();
   private robots = new Map<number, Guardian>();
-  private signs = new Map<number, { q: Sign; a: Sign[]; cells: THREE.Group[]; poof: number[]; slabs: THREE.Group[]; home: number[]; down: number }>();
+  private signs = new Map<number, { q: Sign; a: Sign[]; cells: THREE.Group[]; poof: number[]; slabs: THREE.Group[]; home: number[]; down: number; board: THREE.Group | null; sill: number }>();
   /** Scenery hidden once fully lost in the haze. */
   private far: { g: THREE.Object3D; x: number; z: number; r: number }[] = [];
   private bridges = new Map<number, THREE.Group>();
@@ -59,7 +59,7 @@ export class Stage {
   private flags = new Map<number, THREE.Group>();
   private world: World | null = null;
   private look = { yaw: 0, pitch: 0, idle: 0 };
-  private cam = { pos: new THREE.Vector3(), aim: new THREE.Vector3(), dist: 8, high: 4, up: 0, ready: false };
+  private cam = { pos: new THREE.Vector3(), aim: new THREE.Vector3(), dist: 8, high: 4, up: 0, peek: 0, ready: false };
   private t = 0;
   private slow = 0;
   private pedestal!: THREE.Group;
@@ -98,12 +98,12 @@ export class Stage {
     const dot = glowDot();
     this.blob = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: dot, color: '#2a1a30', transparent: true, opacity: 0.55, depthWrite: false }));
     this.spotRing = new THREE.Mesh(new THREE.RingGeometry(0.82, 1, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.9, depthWrite: false }));
-    this.landRing = new THREE.Mesh(new THREE.RingGeometry(0.72, 1, 36).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#101a2e', transparent: true, opacity: 0.85, depthWrite: false }));
-    const core = new THREE.Mesh(new THREE.RingGeometry(0.8, 0.92, 36).rotateX(-Math.PI / 2).translate(0, 0.012, 0), new THREE.MeshBasicMaterial({ color: '#ffffff', depthWrite: false })); core.renderOrder = 1; this.landRing.add(core); this.landRing.visible = false;
+    this.landRing = new THREE.Mesh(new THREE.RingGeometry(0.66, 1.06, 36).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#101a2e', transparent: true, opacity: 0.85, depthWrite: false }));
+    const core = new THREE.Mesh(new THREE.RingGeometry(0.74, 0.98, 36).rotateX(-Math.PI / 2).translate(0, 0.012, 0), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, depthWrite: false })); core.renderOrder = 1; this.landRing.add(core); this.landRing.visible = false;
     this.scene.add(this.blob, this.spotRing, this.landRing);
     this.buildSparks(dot);
     this.buildPedestal();
-    this.streaks = new THREE.InstancedMesh(new THREE.BoxGeometry(0.022, 0.022, 1), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0, depthWrite: false, fog: false }), 18);
+    this.streaks = new THREE.InstancedMesh(new THREE.BoxGeometry(0.034, 0.034, 1.2), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0, depthWrite: false, fog: false }), 18);
     this.streaks.frustumCulled = false; this.scene.add(this.streaks);
 
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; });
@@ -210,7 +210,7 @@ export class Stage {
     for (const d of L.decor) {
       const b = chunk(d.x, d.z).push({ p: [d.x, d.y, d.z], r: [0, -d.a, 0] }), q = rng(Math.floor(d.v * 1e6));
       if (d.kind === 'tree') props.tree(b, q, d.s); else if (d.kind === 'bush') props.bush(b, q, d.s); else if (d.kind === 'flowers') props.flowers(b, q, d.s);
-      else if (d.kind === 'arch') props.arch(b, q, d.s, d.s > 1.1 ? 4.7 : 2.9); else if (d.kind === 'signArch') props.signArch(b, q, d.s, d.s > 0.9); else if (d.kind === 'column') props.column(b, q, 1.9 * d.s, 0.5);
+      else if (d.kind === 'arch') props.arch(b, q, d.s, d.s > 1.1 ? 4.7 : 2.9); else if (d.kind === 'signArch') props.signArch(b, q, d.s); else if (d.kind === 'column') props.column(b, q, 1.9 * d.s, 0.5);
       else if (d.kind === 'chevron') props.chevronMark(b, d.s); else if (d.kind === 'lamp') props.lamp(b); else if (d.kind === 'crate') { b.push({ s: d.s }); props.crate(b); b.pop(); }
       b.pop();
     }
@@ -262,7 +262,8 @@ export class Stage {
     const face = (o: THREE.Object3D) => { o.rotation.y = -s.a; return o; };
     const q = new Sign(s.mechanic === 'paths' ? 8.4 : 5.2, s.mechanic === 'paths' ? 2.8 : 1.65, 110);
     q.mesh.position.set(s.sign.x, s.sign.y, s.sign.z).addScaledVector(dir, s.mechanic === 'paths' ? -0.82 : -0.85); q.mesh.position.y = s.sign.y - (s.mechanic === 'paths' ? 0.35 : s.mechanic === 'bridge' ? 1.5 : 0); face(q.mesh);
-    if (s.mechanic === 'bridge') { const b = new Batch(3); props.slab(b, 5.2, 1.65); const c = b.build(this.mats, false); c.position.copy(q.mesh.position); face(c); this.level.add(c); } this.level.add(q.mesh);
+    let board: THREE.Group | null = null; // the stone the sum is set into
+    if (s.mechanic !== 'gate') { const b = new Batch(3); if (s.mechanic === 'paths') props.slab(b, 8.6, 3); else props.slab(b, 5.2, 1.65); board = b.build(this.mats, false); board.position.copy(q.mesh.position); face(board); this.level.add(board); } this.level.add(q.mesh);
     q.set('?');
     const a: Sign[] = [], cells: THREE.Group[] = [], slabs: THREE.Group[] = [];
     if (s.mechanic !== 'bridge') s.spots.forEach((o) => {
@@ -279,7 +280,7 @@ export class Stage {
         g.mesh.position.set(o.x, o.y + 1.95, o.z);
       }
     });
-    this.signs.set(s.id, { q, a, cells, poof: [0, 0, 0], slabs, home: a.map((g) => g.mesh.position.y), down: 0 });
+    this.signs.set(s.id, { q, a, cells, poof: [0, 0, 0], slabs, home: a.map((g) => g.mesh.position.y), down: 0, board, sill: q.mesh.position.y });
     if (s.robot) {
       const v = (p: { x: number; y: number; z: number }) => new THREE.Vector3(p.x, p.y, p.z);
       const g = new Guardian(this.mats, v(s.robot).add(new THREE.Vector3(0, 0.75, 0)), v(s.robot.aside), -s.a); g.root.scale.setScalar(1.35); this.robots.set(s.id, g); this.level.add(g.root);
@@ -380,7 +381,7 @@ export class Stage {
   }
   clearBridge(s: Station): void { const g = this.bridges.get(s.id)!; g.traverse((o) => (o as THREE.Mesh).geometry?.dispose()); g.clear(); }
 
-  gemTaken(id: number): void { this.gemPop.set(id, 1); const c = this.world!.level.crystals[id]; this.burst(c.x, c.y, c.z, 9, ['#8ffbee', '#ffffff'], 2.6, 2); }
+  gemTaken(id: number): void { this.gemPop.set(id, 1); const c = this.world!.level.crystals[id]; this.burst(c.x, c.y + 0.3, c.z, 5, ['#4fd8cc', '#8ffbee'], 2.6, 2); }
 
   // ------------------------------------------------------------------ per frame
   get viewYaw(): number { return this.camYaw + this.look.yaw; }
@@ -433,9 +434,14 @@ export class Stage {
       s.down = gone ? s.down + dt : 0; const fall = s.slabs.length ? Math.max(0, s.down - 0.7) ** 2 * 9 : 0;
       s.slabs.forEach((c, i) => { c.position.y = s.a[i].mesh.position.y = s.home[i] - fall; c.visible = close && fall < 7; if (fall >= 7) s.a[i].mesh.visible = false; });
       if (!close) s.a.forEach((a) => { a.mesh.material.opacity = 0; });
+      // The solved sum lifts out of the way like a gate as the explorer sets off, so it never fills the picture.
+      if (s.slabs.length && s.board) {
+        const m = s.q.mesh.position, k = gone && !this.linger ? clamp((25 - Math.hypot(m.x - this.camera.position.x, m.z - this.camera.position.z)) / 9, 0, 1) : 0;
+        const to = s.sill + k * k * 11; m.y = s.board.position.y = to < m.y ? m.y + (to - m.y) * Math.min(1, dt * 4) : to; s.board.visible = close && k < 1;
+      }
     });
     // The arch carries the sum in the world. For the other puzzles the card shows it on phones, so that sign steps back.
-    this.signs.forEach((s, id) => { const o = s.q.mesh.material, k = w.level.stations[id], close = Math.hypot(k.x - this.camera.position.x, k.z - this.camera.position.z) < 74, to = !close || (active?.id === id && (active.mechanic === 'paths' ? !this.sumSeen && this.strip > 0 : active.mechanic === 'gate' && this.camera.aspect > 1.6)) ? 0 : 1; o.opacity += (to - o.opacity) * Math.min(1, dt * 14); s.q.mesh.visible = o.opacity > 0.03; });
+    this.signs.forEach((s, id) => { const o = s.q.mesh.material, k = w.level.stations[id], close = Math.hypot(k.x - this.camera.position.x, k.z - this.camera.position.z) < 74, to = !close || s.q.mesh.position.y > s.sill + 10 || (active?.id === id && (active.mechanic === 'paths' ? !this.sumSeen && this.strip > 0 : active.mechanic === 'gate' && this.camera.aspect > 1.6)) ? 0 : 1; o.opacity += (to - o.opacity) * Math.min(1, dt * 14); s.q.mesh.visible = o.opacity > 0.03; });
     this.signs.forEach((s) => s.cells.forEach((c, i) => { c.rotation.y += dt; if (s.poof[i] > 0) c.scale.setScalar(Math.max(0.01, c.scale.x - dt * 3)); else c.scale.setScalar(Math.min(1, c.scale.x + dt * 3)); }));
     this.bridges.forEach((g) => g.children.forEach((c) => { c.userData.drop = Math.max(0, c.userData.drop - dt * 11); c.position.y = c.userData.drop; }));
     this.flags.forEach((g, id) => { const mt = (g.children[0] as THREE.Mesh).material as THREE.MeshBasicMaterial; mt.color.set(id <= w.checkpoint ? '#5ff5e2' : '#f3fbff'); });
@@ -467,9 +473,13 @@ export class Stage {
     const s = this.signs.get(id); if (!s || !s.slabs.length) return false;
     const v = tmpA.copy(s.q.mesh.position).project(this.camera), slack = this.sumSeen ? 0.03 : 0;
     const half = (4.2 / Math.max(1, this.camera.position.distanceTo(s.q.mesh.position))) / (Math.tan((this.camera.fov * Math.PI) / 360) * this.camera.aspect), tall = half * this.camera.aspect / 3;
-    return this.sumSeen = v.z < 1 && Math.abs(v.x) + half < 0.985 + slack && v.y + tall < 1 - strip * 2 - 0.015 + slack && half > 0.1 - slack;
+    const clear = v.z < 1 && Math.abs(v.x) + half < 0.985 + slack && v.y + tall < 1 - strip * 2 - 0.015 + slack && half > 0.1 - slack;
+    // Once the words have taken over, keep them a while: the sum must not hop back and forth.
+    if (id !== this.sumFor) { this.sumFor = id; this.sumWait = 0; }
+    if (!clear && this.sumSeen) this.sumWait = this.t + 1.5;
+    return this.sumSeen = clear && this.t >= this.sumWait;
   }
-  private sumSeen = false; 
+  private sumSeen = false; private sumFor = -1; private sumWait = 0; 
   /** How far down the strip of words reaches, 0..1; the camera makes room for it. */
   strip = 0;
   /** What makes running feel fast: a wider view, wind streaks, dust from each stride and a knock on landing. None of it in calm mode. */
@@ -479,7 +489,7 @@ export class Stage {
     this.rush += (want - this.rush) * (1 - Math.exp(-(want > this.rush ? 1.6 : 5) * dt)); this.kick *= Math.exp(-9 * dt);
     const z = this.rush * 6.5; if (Math.abs(z - this.zoom) > 0.02) { this.zoom = z; this.camera.fov = this.fov + z; this.camera.updateProjectionMatrix(); }
     if (this.stepWas !== this.hero.steps) { this.stepWas = this.hero.steps; if (live && p.grounded) this.burst(p.x - p.vx * 0.05, p.y + 0.06, p.z - p.vz * 0.05, 3, ['#cfae86', '#a98f86'], 1.1, 1.2); }
-    const m = this.streaks.material as THREE.MeshBasicMaterial; m.opacity = clamp(this.rush - 0.45, 0, 1) * 0.55; this.streaks.visible = m.opacity > 0.02;
+    const m = this.streaks.material as THREE.MeshBasicMaterial; m.opacity = clamp(this.rush - 0.35, 0, 1) * 0.9; this.streaks.visible = m.opacity > 0.02;
     if (!this.streaks.visible) return;
     const a = Math.atan2(p.vx, -p.vz), q = new THREE.Quaternion().setFromAxisAngle(tmpB.set(0, 1, 0), -a), mt = new THREE.Matrix4(), sc = new THREE.Vector3();
     for (let i = 0; i < 18; i++) {
@@ -491,9 +501,16 @@ export class Stage {
   /** Landing: dust thrown outwards and a short dip of the camera, both scaled by the fall. */
   touchdown(speed: number): void {
     const p = this.world!.player, k = clamp((speed - 4) / 9, 0, 1); this.hero.land(speed); if (!this.reducedMotion) this.kick = k * 0.28;
-    this.burst(p.x, p.y + 0.08, p.z, Math.round(5 + k * 12), ['#f0dcb8', '#cfae86', '#a98f86'], 1.8 + k * 2.2, 2.5);
+    this.burst(p.x, p.y + 0.08, p.z, Math.round(4 + k * 8), ['#f0dcb8', '#cfae86', '#a98f86'], 1.8 + k * 1.6, 2.5);
+    if (k > 0.2) this.ripple(p.x, p.y + 0.1, p.z, k);
   }
 
+  /** A low ring of dust racing outwards from the feet. */
+  private ripple(x: number, y: number, z: number, k: number): void {
+    if (this.reducedMotion) return;
+    const first = this.sparkNext; this.burst(x, y, z, 16, ['#e8cba0', '#cfae86'], 1, 0.6);
+    for (let i = 0; i < 16; i++) { const s = this.spark[(first + 1 + i) % MAX_SPARKS], a = (i / 16) * Math.PI * 2; s.v.set(Math.cos(a) * (3.4 + k * 2.6), 0.5, Math.sin(a) * (3.4 + k * 2.6)); s.life = s.max = 0.42; }
+  }
   private updateSparks(dt: number): void {
     const pos = this.sparks.geometry.attributes.position as THREE.BufferAttribute, col = this.sparks.geometry.attributes.color as THREE.BufferAttribute;
     this.spark.forEach((s, i) => {
@@ -527,8 +544,9 @@ export class Stage {
       const low = p.y < n.y - 3; // in the retry garden: come in closer, look slightly down
       // At a gateway, hang back so the three energy cells stay in view even beside the robot.
       const past = active?.mechanic === 'gate' && !low ? Math.max(0, (p.x - active.x) * Math.sin(active.a) - (p.z - active.z) * Math.cos(active.a) - 5.5) : 0;
-      c.dist += ((low ? 8.5 : n.dist + past + (active?.mechanic === 'paths' ? this.strip * 20 : 0)) - c.dist) * (snap ? 1 : kd); c.high += ((low ? 3.4 : n.high) - c.high) * (snap ? 1 : kd);
-      const tall = !active ? 0 : active.mechanic === 'paths' ? this.strip * 6 : this.camera.aspect > 1.6 ? (active.mechanic === 'gate' ? 0.45 : 0) + (w.states[active.id].tried.some(Boolean) ? 0.4 : 0) : 0; // step back and look up a little so the strip never covers the sum on the arch
+      const room = this.linger ? Math.max(this.strip, 0.31) : this.strip; // make room for the praise before it appears
+      c.dist += ((low ? 8.5 : n.dist + past + (active?.mechanic === 'paths' ? room * 20 : 0)) - c.dist) * (snap ? 1 : kd); c.high += ((low ? 3.4 : n.high) - c.high) * (snap ? 1 : kd);
+      const tall = !active ? 0 : active.mechanic === 'paths' ? room * 6 : this.camera.aspect > 1.6 ? (active.mechanic === 'gate' ? 0.45 : 0) + (w.states[active.id].tried.some(Boolean) ? 0.4 : 0) : 0; // step back and look up a little so the strip never covers the sum on the arch
       c.up += ((active && !low ? 1.3 + tall : low ? 0 : 0.55) - c.up) * (snap ? 1 : kd); // puzzles: leave room above for the question card
       // Lower than a map view: the horizon and the gate stay in the picture, the next platform still shows its top.
       const rise = c.high * (active || low ? 0.94 : 0.8), yaw = this.camYaw + this.look.yaw, pitch = Math.atan2(rise, c.dist) + this.look.pitch, len = Math.hypot(c.dist, rise) * (active || low ? 0.97 : 0.88);
@@ -543,6 +561,9 @@ export class Stage {
       }
       if (w.finished) { const e = w.level.portal; aim.set(e.x, e.y + 2.6, e.z); want.set(e.x - Math.sin(e.a) * 12.5, e.y + 3.2, e.z + Math.cos(e.a) * 12.5); }
       if (this.cheer && (this.cheer.t -= dt) > 0) { aim.lerp(this.cheer.at, 0.45); if (!snap) want.y += 0.5; } else this.cheer = null;
+      // Coming down, look down a little so the landing ring is in the picture.
+      const under = !p.grounded && !p.rescue && p.vy < 1 && !low ? w.groundAt(p.x, p.z, p.y + 0.3, 0.1) : null;
+      c.peek += ((under ? clamp((p.y - under.y) * 0.55, 0, 1.7) : 0) - c.peek) * (snap ? 1 : 1 - Math.exp(-5 * dt)); aim.y -= c.peek;
       want.y = Math.max(want.y, n.y - 2.2); // when falling, watch from above rather than diving into the rocks
     } else {
       const s = w.level.start, a = s.a, at = (f: number, r: number, u: number, o: THREE.Vector3) => o.set(s.x + Math.sin(a) * f + Math.cos(a) * r, s.y + u, s.z - Math.cos(a) * f + Math.sin(a) * r);

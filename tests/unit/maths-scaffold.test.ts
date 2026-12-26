@@ -55,6 +55,14 @@ describe('renderScaffold', () => {
       }
     }
   });
+  it('splits the dots where the hint says to split', () => {
+    let seen = 0;
+    for (const t of allTemplates()) for (const difficulty of [1, 2, 3] as const) for (let seed = 0; seed < 60; seed++) {
+      const q = generate({ year: t.year, mechanic: t.mechanic, topic: t.topic, difficulty, seed }), said = /Split \d+ into (\d+)/.exec(q.hint);
+      if (said && q.hintVisual?.kind === 'array') { seen++; expect(q.hintVisual.splitAfterCol, q.id).toBe(+said[1]); }
+    }
+    expect(seen).toBeGreaterThan(20);
+  });
   it('draws the right number of dots and shaded parts', () => {
     expect(draw({ kind: 'array', rows: 4, cols: 7, splitAfterCol: 5 }).all().filter((n) => n.tag === 'circle')).toHaveLength(28);
     const parts = draw({ kind: 'fractionBars', bars: [{ parts: 8, shaded: 3, label: '{3/8}' }] }).all().filter((n) => n.tag === 'rect' && n.attrs.fill !== 'none');

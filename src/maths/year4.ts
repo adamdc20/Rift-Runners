@@ -17,7 +17,7 @@ function timesHelp(a: number, b: number): { hint: string; work: string } {
 const timesDraft = (a: number, b: number, prompt: string): ChoiceDraft => {
   const h = timesHelp(a, b);
   return {
-    sign: asSign(`${a} × ${b}`), prompt, answer: rat(a * b), wrongs: timesWrongs(a, b), hint: h.hint, hintVisual: dots(a, b),
+    sign: asSign(`${a} × ${b}`), prompt, answer: rat(a * b), wrongs: timesWrongs(a, b), hint: h.hint, hintVisual: dots(a, b, b > 10 ? 10 : 5),
     explanation: `${h.work} So ${a} × ${b} = ${a * b}.`, explanationVisual: equalParts(a, int(a * b), int(b)),
   };
 };
