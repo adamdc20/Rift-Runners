@@ -13,11 +13,11 @@
     "build:single": "npm run build && node scripts/single-file.mjs",
     "test": "vitest run",
     "check:release": "node scripts/check-release.mjs",
-    "test:e2e": "npm run build:test && node tests/e2e/robustness.mjs && node tests/e2e/menus.mjs && node tests/e2e/thumbs.mjs && node tests/e2e/touch-mission.mjs && node tests/e2e/keyboard-mission.mjs && npm run build && node tests/e2e/offline.mjs"
+    "test:e2e": "npm run build:test && node tests/e2e/robustness.mjs && node tests/e2e/menus.mjs && node tests/e2e/first-challenge.mjs && node tests/e2e/thumbs.mjs && node tests/e2e/touch-mission.mjs && node tests/e2e/keyboard-mission.mjs && npm run build && node tests/e2e/offline.mjs"
   },
   "dependencies": {
-    "@fontsource/lexend": "5.3.1",
-    "@fontsource/lilita-one": "5.3.1",
+    "@fontsource/barlow": "6.0.0",
+    "@fontsource/barlow-condensed": "6.0.0",
     "three": "0.188.0"
   },
   "devDependencies": {

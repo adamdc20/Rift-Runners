@@ -1,7 +1,7 @@
-import '@fontsource/lexend/latin-400.css';
-import '@fontsource/lexend/latin-600.css';
-import '@fontsource/lexend/latin-800.css';
-import '@fontsource/lilita-one/latin-400.css';
+import '@fontsource/barlow/latin-500.css';
+import '@fontsource/barlow/latin-600.css';
+import '@fontsource/barlow/latin-800.css';
+import '@fontsource/barlow-condensed/latin-800.css';
 import './ui/style.css';
 import { App } from './app';
 import { createPlatform } from './platform';

@@ -39,14 +39,14 @@ export function paving(): THREE.CanvasTexture {
   const S = 512, [c, g] = canvas(S, S), rnd = rng(11);
   g.fillStyle = '#b89c88'; g.fillRect(0, 0, S, S);
   // Irregular flagstones that still tile: rows of varied widths.
-  const rows = [118, 142, 110, 142];
+  const rows = [256, 256];
   let y = 0;
   rows.forEach((h, r) => {
-    const cuts = r % 2 ? [150, 206, 156] : [196, 130, 186];
-    let x = r % 2 ? -64 : 0;
+    const cuts = r % 2 ? [256, 256] : [300, 212];
+    let x = r % 2 ? -128 : 0;
     const first = x;
     cuts.forEach((w) => { stone(g, x, y, w, h, rnd, 7, 5); x += w; });
-    if (first < 0) { const k = rng(200 + r); stone(g, 448, y, cuts[0], h, k, 7, 5); const k2 = rng(200 + r); stone(g, -64, y, cuts[0], h, k2, 7, 5); }
+    if (first < 0) { const k = rng(200 + r); stone(g, 384, y, cuts[0], h, k, 7, 5); const k2 = rng(200 + r); stone(g, -128, y, cuts[0], h, k2, 7, 5); }
     y += h;
   });
   return tex(c);
@@ -117,7 +117,7 @@ export function chevron(): THREE.CanvasTexture {
 }
 
 // ---------------------------------------------------------------- signs
-const FONT = "'Lexend Variable','Lexend',system-ui,sans-serif";
+const FONT = "'Barlow','Helvetica Neue',Arial,sans-serif";
 type Bit = { t: string } | { n: string; d: string };
 const bits = (s: string): Bit[] => s.split(/(\{[^}]+\})/).filter(Boolean).map((b) => {
   const m = /^\{([^/}]+)\/([^}]+)\}$/.exec(b); return m ? { n: m[1], d: m[2] } : { t: b };
@@ -146,7 +146,7 @@ export function drawMaths(g: CanvasRenderingContext2D, s: string, cx: number, cy
   }
 }
 export type SignStyle = 'plain' | 'wrong' | 'right' | 'chosen';
-const EDGE: Record<SignStyle, string> = { plain: '#5ff5e2', wrong: '#8a97a5', right: '#F6B749', chosen: '#ffffff' };
+const EDGE: Record<SignStyle, string> = { plain: '#5ff5e2', wrong: '#8a97a5', right: '#ffb52e', chosen: '#ffffff' };
 /** A chamfered plaque with maths on it. All answers share one style until answered. */
 export class Sign {
   readonly texture: THREE.CanvasTexture;
@@ -163,23 +163,21 @@ export class Sign {
     const key = text + style; if (key === this.key) return; this.key = key; this.text = text;
     const { c, g } = this, W = c.width, H = c.height, e = this.res * 0.07, k = H * 0.24;
     g.clearRect(0, 0, W, H);
-    const path = (i: number) => {
-      g.beginPath(); g.moveTo(k + i * 0.4, i); g.lineTo(W - k - i * 0.4, i); g.lineTo(W - i, k + i * 0.4); g.lineTo(W - i, H - k - i * 0.4); g.lineTo(W - k - i * 0.4, H - i);
-      g.lineTo(k + i * 0.4, H - i); g.lineTo(i, H - k - i * 0.4); g.lineTo(i, k + i * 0.4); g.closePath();
-    };
-    path(1); g.fillStyle = '#c9966a'; g.fill();
-    path(e * 0.9); g.fillStyle = EDGE[style]; g.fill();
-    path(e * 1.75); g.fillStyle = style === 'wrong' ? '#46525e' : '#173044'; g.fill();
+    // Dark glass set in the stone, cut across two corners. No rim: the light comes from the writing.
+    const cut = H * 0.16;
+    g.beginPath(); g.moveTo(cut, 0); g.lineTo(W, 0); g.lineTo(W, H - cut); g.lineTo(W - cut, H); g.lineTo(0, H); g.lineTo(0, cut); g.closePath();
+    const f = g.createLinearGradient(0, 0, 0, H); f.addColorStop(0, style === 'wrong' ? '#4a5262' : '#101a2e'); f.addColorStop(1, style === 'wrong' ? '#394150' : '#1b2a47'); g.fillStyle = f; g.fill();
+    g.fillStyle = EDGE[style]; g.fillRect(cut * 0.6, H - e * 0.9, W - cut * 1.8, e * 0.9);
     if (style === 'wrong') { // shape cue as well as colour
       g.strokeStyle = '#c9d2da'; g.lineWidth = e * 0.8; g.lineCap = 'round';
-      const q = H * 0.13, x = W - k * 0.9, y = k * 1.05; g.beginPath(); g.moveTo(x - q, y - q); g.lineTo(x + q, y + q); g.moveTo(x + q, y - q); g.lineTo(x - q, y + q); g.stroke();
+      const q = H * 0.13, x = W - k * 0.8, y = k * 0.85; g.beginPath(); g.moveTo(x - q, y - q); g.lineTo(x + q, y + q); g.moveTo(x + q, y - q); g.lineTo(x - q, y + q); g.stroke();
     }
     if (style === 'right') {
-      g.strokeStyle = '#F6B749'; g.lineWidth = e; g.lineCap = g.lineJoin = 'round';
-      const q = H * 0.14, x = W - k * 1.0, y = k * 1.1; g.beginPath(); g.moveTo(x - q, y); g.lineTo(x - q * 0.2, y + q * 0.8); g.lineTo(x + q, y - q * 0.8); g.stroke();
+      g.strokeStyle = '#ffb52e'; g.lineWidth = e; g.lineCap = g.lineJoin = 'round';
+      const q = H * 0.14, x = W - k * 0.9, y = k * 0.9; g.beginPath(); g.moveTo(x - q, y); g.lineTo(x - q * 0.2, y + q * 0.8); g.lineTo(x + q, y - q * 0.8); g.stroke();
     }
     const frac = text.includes('{');
-    drawMaths(g, text, W / 2, H / 2, H * (frac ? 0.63 : 0.56), W - k * 1.5, style === 'wrong' ? '#c9d2da' : '#F8F9FC');
+    drawMaths(g, text, W / 2, H / 2, H * (frac ? 0.7 : 0.68), W - k * 1.3, style === 'wrong' ? '#c9d2da' : '#F8F9FC');
     this.texture.needsUpdate = true;
   }
   redraw(): void { this.key = ''; }

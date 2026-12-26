@@ -65,6 +65,12 @@ export class Batch {
   box(mat: Mat, w: number, h: number, d: number, x: Xf, paint: Paint, bevel = 0.08): this {
     return this.add(mat, roundedBox(w, h, d, Math.min(bevel, w / 2.2, h / 2.2, d / 2.2)), x, paint);
   }
+  /** A bevelled block whose top and bottom differ in size. Good for limbs, clothing and carved stone. */
+  taper(mat: Mat, w1: number, d1: number, w2: number, d2: number, h: number, x: Xf, paint: Paint, bevel = 0.03): this {
+    const W = Math.max(w1, w2), D = Math.max(d1, d2), g = roundedBox(W, h, D, Math.min(bevel, w1 / 2.2, w2 / 2.2, h / 2.2, d1 / 2.2, d2 / 2.2)).clone(), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) { const t = p.getY(i) / h + 0.5; p.setX(i, (p.getX(i) / W) * (w2 + (w1 - w2) * t)); p.setZ(i, (p.getZ(i) / D) * (d2 + (d1 - d2) * t)); }
+    return this.add(mat, g, x, paint);
+  }
   ball(mat: Mat, rx: number, ry: number, rz: number, x: Xf, paint: Paint, detail = 2): this {
     return this.add(mat, ico(detail), { ...x, s: [rx, ry, rz] }, paint);
   }

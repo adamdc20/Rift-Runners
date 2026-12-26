@@ -4,6 +4,14 @@ Version 0.2 | Concept references are inspirational, not final production artwork
 ## Art direction
 Original explorer with distinct compact energy backpack and teal/mustard jacket. Sky Ruins: sandstone platforms, gardens, teal energy, amber crystals, soft sky, violet Rift accents. Use chunky, readable geometry, low-poly meshes and optimised materials, not a high-detail cinematic scene. No recognisable franchise asset, logo, character or interface. Bold geometric titles, highly legible maths, licensed fonts. Palette: #77C7F2 sky, #E6CE9C sandstone, #173044 ink, #23C7B1 teal, #F6B749 amber, #8D72DA violet, #F8F9FC off-white. Use shapes/icons plus colour, adequate contrast, subtle motion and reduced motion setting.
 
+### Redesign, December 2026 (awaiting owner approval)
+Aim: a confident, stylish adventure an 11-year-old would choose, still clear to an 8-year-old. This replaces the paragraph above where they differ.
+- **Explorer:** athletic, about six heads tall, scarf, visor, rift pack and glider blades. Big clear poses for run, take-off, fall and landing.
+- **World:** low sun from the left, blue shade, deep sky, giant ruins either side and the Rift Gate ahead at all times.
+- **Colour code:** teal edge = safe to land; amber edge = moving; slate lane = the way forward; amber button = main action.
+- **Interface:** flat ink panels with two cut corners, Barlow Condensed headings, no rims or gradients. Targets 44 px or more.
+- **Maths:** on slabs of the same stone as the ruins. Answers share one size, shape and colour until chosen.
+
 ## Screen specs
 | Screen | Required hierarchy/actions | Acceptance |
 |---|---|---|

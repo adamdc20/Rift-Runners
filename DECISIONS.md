@@ -21,3 +21,11 @@ Newest last. Owner approval needed only where marked.
 | 16 | After three falls in one place, the game offers easier movement. It never switches it on by itself | Help without taking control away |
 | 17 | `npm run build:single` makes one shareable web page file | The owner can try the game without publishing it |
 | 18 | Private preview page on claude.ai, visible only to the owner | Owner approved it on 24 December 2026, to test on real devices. Sharing it further is the owner's choice |
+| 19 | Visual redesign on its own branch, `claude/sky-ruins-redesign`; the first version is untouched | Owner found the first look too young, and asked to compare before going further |
+| 20 | A taller, athletic explorer: rift pack with folding glider blades, one-armed gauntlet, scarf that streams with speed, visor. No weapons | Owner wants a capable adventurer. All original geometry, no outside models |
+| 21 | A colossal broken Rift Gate stands beyond the finish and is in view from the first step | Gives the player a destination |
+| 22 | Teal edge = safe landing, amber edge = it moves. All three answer platforms and slabs are the same shape, proved by a test | Landing zones easy to read, no clue to the answer |
+| 23 | On the platform puzzles the sum is carved into the arch. The strip at the top shows it only if the arch cannot be seen | Maths in the world without ever losing the sum |
+| 24 | Barlow and Barlow Condensed replace Lexend and Lilita One | Owner asked for bold, clean lettering |
+| 25 | Pause has Resume, Settings, and Save and exit. Settings opens inside the mission. A browser that cannot save still says so | Owner request; the last line is a warning, not reassurance |
+| 26 | Running speed is unchanged. The sense of speed comes from the camera, wind, dust and animation, all off with Less movement | Keeps jumps, checkpoints and accessibility as tested |

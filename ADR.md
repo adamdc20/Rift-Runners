@@ -51,4 +51,4 @@ If the iPhone web view proves too slow, `render`, `ui`, `input` and `platform` a
 - No paid services, no live AI, no analytics, no remote files.
 
 ## Dependencies shipped to players
-three (MIT), Lexend and Lilita One fonts (SIL OFL 1.1). Everything else is build or test tooling only.
+three (MIT), Barlow and Barlow Condensed fonts (SIL OFL 1.1). Everything else is build or test tooling only.

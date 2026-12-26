@@ -52,7 +52,7 @@ export class App {
   }
 
   async start(): Promise<void> {
-    await Promise.race([Promise.all(['800 40px Lexend', '600 20px Lexend', "400 40px 'Lilita One'"].map((f) => document.fonts.load(f))), new Promise((r) => setTimeout(r, 1500))]).catch(() => {});
+    await Promise.race([Promise.all(['800 40px Barlow', '600 20px Barlow', '500 20px Barlow', "800 40px 'Barlow Condensed'"].map((f) => document.fonts.load(f))), new Promise((r) => setTimeout(r, 1500))]).catch(() => {});
     this.applySettings();
     this.backdrop = new World(HOME_SEED, { assist: false, autoJump: false });
     this.stage.load(this.backdrop);
@@ -226,6 +226,7 @@ export class App {
     if (this.screen === 'play' && m) {
       const l = this.controls.takeLook(); this.stage.turnCamera(l.x, l.y);
       const o = m.current?.question;
+      this.ui.sumInWorld(!!act && act.mechanic === 'paths' && this.stage.sumInView(act.id, this.ui.stripDepth()));
       this.ui.hud(m.resolvedCount, m.world.got.size, spot < 0 || !o || !this.playing ? null : o.mechanic === 'bridge' ? 'Build bridge' : o.mechanic === 'gate' ? `Give ${o.options[spot].label}` : `Choose ${o.options[spot].label}`, this.tipFor(m.world));
     }
     // Save battery: nothing is drawn behind the turn-your-device screen, and still scenes run at half rate.
@@ -239,7 +240,7 @@ export class App {
     const m = this.mission!, w = m.world, c = this.controls.read(), a = this.stage.viewYaw, jump = this.controls.takeJump();
     w.step({ x: Math.cos(a) * c.x + Math.sin(a) * c.y, z: Math.sin(a) * c.x - Math.cos(a) * c.y, jumpPressed: jump, jumpHeld: c.jumpHeld });
     for (const e of w.events.splice(0)) {
-      if (e.type === 'land') { this.stage.hero.land(e.speed); if (e.speed > 5) { this.sfx.play('land'); const p = w.player; this.stage.burst(p.x, p.y + 0.1, p.z, 5, ['#fff3d6', '#e6ce9c'], 1.6, 1); } }
+      if (e.type === 'land') { this.stage.touchdown(e.speed); if (e.speed > 5) this.sfx.play('land');  }
       else if (e.type === 'crystal') { this.sfx.play('crystal'); this.stage.gemTaken(e.id); }
       else if (e.type === 'checkpoint') { m.sync(); this.sfx.play('checkpoint'); const k = w.level.checkpoints[e.id]; this.stage.burst(k.x, k.y + 0.3, k.z, 14, ['#5ff5e2', '#ffffff'], 3, 3); }
       else if (e.type === 'fall') { if (this.falls.at !== w.checkpoint) { this.falls.at = w.checkpoint; this.falls.n = 0; } this.falls.n++; }
