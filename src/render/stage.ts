@@ -437,11 +437,11 @@ export class Stage {
       // The solved sum lifts out of the way like a gate as the explorer sets off, so it never fills the picture.
       if (s.slabs.length && s.board) {
         const m = s.q.mesh.position, k = gone && !this.linger ? clamp((25 - Math.hypot(m.x - this.camera.position.x, m.z - this.camera.position.z)) / 9, 0, 1) : 0;
-        const to = s.sill + k * k * 11; m.y = s.board.position.y = to < m.y ? m.y + (to - m.y) * Math.min(1, dt * 4) : to; s.board.visible = close && k < 1;
+        const to = s.sill + k * k * 11; m.y = s.board.position.y = to < m.y ? m.y + (to - m.y) * Math.min(1, dt * 4) : Math.min(to, m.y + dt * 20); s.board.visible = close && m.y < s.sill + 10.9;
       }
     });
     // The arch carries the sum in the world. For the other puzzles the card shows it on phones, so that sign steps back.
-    this.signs.forEach((s, id) => { const o = s.q.mesh.material, k = w.level.stations[id], close = Math.hypot(k.x - this.camera.position.x, k.z - this.camera.position.z) < 74, to = !close || s.q.mesh.position.y > s.sill + 10 || (active?.id === id && (active.mechanic === 'paths' ? !this.sumSeen && this.strip > 0 : active.mechanic === 'gate' && this.camera.aspect > 1.6)) ? 0 : 1; o.opacity += (to - o.opacity) * Math.min(1, dt * 14); s.q.mesh.visible = o.opacity > 0.03; });
+    this.signs.forEach((s, id) => { const o = s.q.mesh.material, k = w.level.stations[id], close = Math.hypot(k.x - this.camera.position.x, k.z - this.camera.position.z) < 74, to = !close || s.q.mesh.position.y > s.sill + 10.9 || (active?.id === id && (active.mechanic === 'paths' ? !this.sumSeen && this.strip > 0 : active.mechanic === 'gate' && this.camera.aspect > 1.6)) ? 0 : 1; o.opacity += (to - o.opacity) * Math.min(1, dt * 14); s.q.mesh.visible = o.opacity > 0.03; });
     this.signs.forEach((s) => s.cells.forEach((c, i) => { c.rotation.y += dt; if (s.poof[i] > 0) c.scale.setScalar(Math.max(0.01, c.scale.x - dt * 3)); else c.scale.setScalar(Math.min(1, c.scale.x + dt * 3)); }));
     this.bridges.forEach((g) => g.children.forEach((c) => { c.userData.drop = Math.max(0, c.userData.drop - dt * 11); c.position.y = c.userData.drop; }));
     this.flags.forEach((g, id) => { const mt = (g.children[0] as THREE.Mesh).material as THREE.MeshBasicMaterial; mt.color.set(id <= w.checkpoint ? '#5ff5e2' : '#f3fbff'); });

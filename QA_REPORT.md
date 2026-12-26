@@ -1,4 +1,30 @@
 # Quality report
+
+## Redesign of the opening stretch (branch `claude/sky-ruins-redesign`)
+Waiting for the owner's review. The sections after this one describe the earlier version, kept on `claude/admiring-hamilton-4r01n9`.
+
+| Independent reviewer | Before | Round 1 | Round 2 | Round 3 |
+|---|---|---|---|---|
+| Visual designer (of 20) | 14.5 | 16 | 17 | 17.5 |
+| Game designer (of 25) | 19 | 21 | 21 | 22 |
+| Mobile QA | - | 2 layout faults | All fixed, no new P0-P2 | Not repeated |
+
+Serious faults found and fixed: the explorer's head; the solved sign blocking the view mid-jump.
+
+**Changed after the last review, tested by the lead only:** the solved sign rises more slowly, and the praise card closes on a fall.
+
+| Check | Result |
+|---|---|
+| Rules and maths | 1,267 of 1,267 |
+| Full mission by touch / keyboard | 12 of 12 / 6 of 6 |
+| First challenge on two phone set-ups and a tablet | 35 of 35 |
+| Menus / second thumb / interruptions / offline | 7 of 7 / 11 of 11 / 18 of 18 / 6 of 6 |
+| Release file check | Passed; 329 KB download |
+
+Drawing work, seven matching views (round 2 build): 174 draw calls, up from 160; triangles down 4%. This does not predict iPhone speed.
+
+**Not checked:** a real iPhone or iPad, Safari's own engine, and children's opinions.
+Pictures: `evidence/redesign/side-by-side/`.
 Code revision **bce519d**, 24 December 2026. Evidence: `evidence/bce519d/`.
 
 **Status: working internal prototype. Not release-ready.** No real iPhone, iPad, child or teacher has tested it. Automated players know the route and the answers, so their passes show that the game works, not that a child can play it or will enjoy it.

@@ -246,7 +246,7 @@ export class App {
       if (e.type === 'land') { this.stage.touchdown(e.speed); if (e.speed > 5) this.sfx.play('land');  }
       else if (e.type === 'crystal') { this.sfx.play('crystal'); this.stage.gemTaken(e.id); }
       else if (e.type === 'checkpoint') { m.sync(); this.sfx.play('checkpoint'); const k = w.level.checkpoints[e.id]; this.stage.burst(k.x, k.y + 0.3, k.z, 14, ['#5ff5e2', '#ffffff'], 3, 3); }
-      else if (e.type === 'fall') { if (this.falls.at !== w.checkpoint) { this.falls.at = w.checkpoint; this.falls.n = 0; } this.falls.n++; }
+      else if (e.type === 'fall') { if (this.solvedNote > 0 && !m.current) { this.solvedNote = 0; this.praise = null; } if (this.falls.at !== w.checkpoint) { this.falls.at = w.checkpoint; this.falls.n = 0; } this.falls.n++; }
       else if (e.type === 'rescued') { this.stage.cut(); if (this.falls.n >= 3 && !this.falls.asked && !(this.save.settings.assist && this.save.settings.autoJump)) this.offerHelp(); }
       else if (e.type === 'passed') { m.passed(e.station); this.praise = null; this.ui.question(null); }
       else if (e.type === 'jump' || e.type === 'spring' || e.type === 'bump' || e.type === 'glide') this.sfx.play(e.type);

@@ -12,6 +12,17 @@ One list. P0 safety or correctness · P1 stops play or mobile use · P2 learning
 | O6 | Give crystals a purpose, and add rewards beyond level 5 | A reviewer says goals run out after about four missions. This adds scope |
 | O7 | iOS trial app (Capacitor) before a second world | Needs a Mac, Xcode and approval |
 
+## Redesign: left for after the owner's review
+| Pri | Item | Found by |
+|---|---|---|
+| P2 | About 170 draw calls against an aim of 100; try on a real iPhone first | Lead, Mobile QA |
+| P3 | Sum moves once from the strip to the arch on arrival, and leaves a blank board while in the strip | Game designer |
+| P3 | Choose still covers part of the right-hand platform; the stick can overlap the left answer on the smallest phones | Visual, Mobile QA |
+| P3 | Landing crouch is hard to see from behind; knees look segmented | Visual |
+| P3 | Paving is large and plain; some spires end in a visible edge | Visual |
+| P3 | Large cards at the robot gate and bridge; giant portal competes with the real exit near the end | Visual |
+| P3 | Hint text scrolls on very short phones; Settings needs a small scroll on phones | Mobile QA, Visual |
+
 ## Open
 | Pri | Item | Done when | Source |
 |---|---|---|---|

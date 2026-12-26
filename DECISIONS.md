@@ -29,3 +29,6 @@ Newest last. Owner approval needed only where marked.
 | 24 | Barlow and Barlow Condensed replace Lexend and Lilita One | Owner asked for bold, clean lettering |
 | 25 | Pause has Resume, Settings, and Save and exit. Settings opens inside the mission. A browser that cannot save still says so | Owner request; the last line is a warning, not reassurance |
 | 26 | Running speed is unchanged. The sense of speed comes from the camera, wind, dust and animation, all off with Less movement | Keeps jumps, checkpoints and accessibility as tested |
+| 27 | A solved sum stays on the arch until the explorer sets off, then the sign lifts like a gate | Reviewers found it was covered, then blocked the view |
+| 28 | A white ring shows where the explorer will land, also in Less movement | The lower camera makes jumps harder to judge |
+| 29 | The dot picture for times tables above 10 now splits at 10, matching its words. No other maths or hints changed | It contradicted the hint |
